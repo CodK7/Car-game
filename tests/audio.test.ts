@@ -124,6 +124,41 @@ describe('engine DSP', () => {
     expect(withT).toBeGreaterThan(without * 5 + 1e-4);
   });
 
+  it('tuned exhaust: lift-off from high rpm gives a much louder burble (crackle + bangs) than stock', () => {
+    const lift = (tuned: number) => {
+      const d = mk('I6');
+      d.set({ rpm: 5000, throttle: 1, load: 1, redline: 5400, tuned, layers: { intake: 0, mech: 0 } });
+      render(d, 0.8);
+      d.set({ rpm: 1500, throttle: 0, load: 0 });
+      const { L } = render(d, 1.0);
+      let peak = 0;
+      for (const x of L) peak = Math.max(peak, Math.abs(x));
+      return { rms: rms(L), peak };
+    };
+    const stock = lift(0), tuned = lift(1);
+    out['lift-off burble rms stock / tuned'] = `${stock.rms.toFixed(4)} / ${tuned.rms.toFixed(4)}`;
+    out['lift-off burble peak stock / tuned'] = `${stock.peak.toFixed(3)} / ${tuned.peak.toFixed(3)}`;
+    expect(tuned.rms).toBeGreaterThan(stock.rms * 1.5);
+    expect(tuned.peak).toBeLessThan(1);
+  });
+
+  it('tuned exhaust: bouncing on the limiter bangs, stays bounded and click-free', () => {
+    const d = mk('I6');
+    d.set({ tuned: 1, redline: 5400 });
+    const { L } = render(d, 3, (t) => {
+      const cut = Math.floor(t * 12) % 2 === 0; // ~6 Hz limiter bounce
+      d.set({ rpm: cut ? 5650 : 5450, throttle: 1, load: cut ? 0 : 1, cut });
+    });
+    let peak = 0;
+    for (const x of L) {
+      expect(Number.isFinite(x)).toBe(true);
+      peak = Math.max(peak, Math.abs(x));
+    }
+    out['limiter bounce tuned peak'] = +peak.toFixed(3);
+    expect(peak).toBeLessThan(1);
+    expect(clickRatio(L)).toBeLessThan(60);
+  });
+
   it('DSP cost: real-time factor in Node', () => {
     const d = mk('V8');
     d.set({ rpm: 3000, throttle: 0.7, load: 0.7, boost: 0.8, turbo: true });

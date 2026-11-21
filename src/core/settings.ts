@@ -4,6 +4,7 @@ import cfg from '../config/settings.json';
 import type { QualityName } from './params';
 
 export type TouchMode = 'auto' | 'on' | 'off';
+export type SteerMode = 'arrows' | 'stick';
 export interface Settings {
   quality: QualityName;
   /** frames per second limit, 0 = no limit (display refresh rate) */
@@ -14,6 +15,10 @@ export interface Settings {
   touch: TouchMode;
   /** automatic counter-steer while sliding (src/config/drift.json) */
   driftAssist: boolean;
+  /** tuned exhaust sound (pops, bangs, limiter) instead of stock */
+  exhaust: boolean;
+  /** touch steering: left/right arrow buttons or the analog stick */
+  steer: SteerMode;
 }
 
 export interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void }
@@ -47,6 +52,8 @@ export function sanitize(s: Partial<Settings>, base: Settings = defaultSettings(
   if (typeof s.showFps === 'boolean') out.showFps = s.showFps;
   if (s.touch && ['auto', 'on', 'off'].includes(s.touch)) out.touch = s.touch;
   if (typeof s.driftAssist === 'boolean') out.driftAssist = s.driftAssist;
+  if (typeof s.exhaust === 'boolean') out.exhaust = s.exhaust;
+  if (s.steer === 'arrows' || s.steer === 'stick') out.steer = s.steer;
   return out;
 }
 

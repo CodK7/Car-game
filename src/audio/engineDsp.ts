@@ -3,6 +3,8 @@
 // exhaust pressure pulse into its bank's exhaust (a few resonators = pipe formants). Banks are panned slightly, so a
 // cross-plane V8's uneven per-bank firing gives the burble while an I6 stays smooth. On top: diesel knock, mechanical
 // noise, intake roar, turbo whine/hiss, blow-off flutter, limiter-cut pops and overrun crackle.
+// "Tuned" exhaust (params.tuned 0..1, config `tune`): raspier straight-pipe tone, a burble window after every lift-off
+// with crackles and heavy bangs (backfire), and loud bangs while bouncing on the rev limiter.
 // Every control is smoothed per sample (no zipper noise or clicks); pulses are raised-cosine (no steps).
 
 export interface EngineCfg {
@@ -20,7 +22,26 @@ export interface EngineCfg {
   limiterPops: number;
   intake: number;
   gain: number;
+  tune?: Partial<TuneCfg>;
 }
+/** tuned-exhaust character (applied in proportion to EngineParams.tuned) */
+export interface TuneCfg {
+  /** seconds of burble after a lift-off from high rpm (scaled by how high the rpm was) */
+  burbleTime: number;
+  burbleMinRpm: number;
+  /** per-firing chance of a crackle / a heavy bang inside the burble window */
+  burbleCrackle: number;
+  burbleBang: number;
+  /** per-firing chance of a bang while the limiter cuts fuel, and the chance of one when the cut ends */
+  limiterBang: number;
+  cutReleaseBang: number;
+  bangGain: number;
+  /** soft-clip drive on the exhaust pulses (straight-pipe rasp) */
+  rasp: number;
+  /** extra low formant (big-bore exhaust boom) */
+  boom: number;
+}
+const TUNE_DEFAULT: TuneCfg = { burbleTime: 1.1, burbleMinRpm: 1900, burbleCrackle: 0.3, burbleBang: 0.06, limiterBang: 0.35, cutReleaseBang: 0.9, bangGain: 1, rasp: 0.6, boom: 0.4 };
 export interface TurboCfg {
   whineHzMin: number; whineHzMax: number; whineGain: number; hissGain: number; flutterHz: number; flutterGain: number; flutterTime: number;
 }
@@ -36,6 +57,8 @@ export interface EngineParams {
   gain: number;
   redline: number;
   active: boolean;
+  /** tuned exhaust amount 0 (stock) .. 1 (full) */
+  tuned: number;
   /** per-layer gains for the audition panel */
   layers: { pulses: number; intake: number; turbo: number; mech: number; pops: number };
 }
@@ -89,6 +112,13 @@ export class EngineDsp {
   private crackBp = new Biquad();
   private flutBp = new Biquad();
   private pop: Burst = { env: 0, decay: 0, amp: 0 };
+  private bang: Burst = { env: 0, decay: 0, amp: 0 };
+  private bangBp = new Biquad();
+  private bangPh = 0;
+  private bangT = 0;
+  private burbleT = 0;
+  private thrPrev = 0;
+  private readonly tune: TuneCfg;
   private crack: Burst = { env: 0, decay: 0, amp: 0 };
   private flutterT = 0;
   private flutterPh = 0;
@@ -111,7 +141,7 @@ export class EngineDsp {
     this.sr = sampleRate;
     this.seed = seed >>> 0 || 1;
     this.p = {
-      rpm: 800, load: 0, throttle: 0, boost: 0, cut: false, turbo: false, flutter: 0, pitch: 1, gain: 1, redline: 5500, active: true,
+      rpm: 800, load: 0, throttle: 0, boost: 0, cut: false, turbo: false, flutter: 0, pitch: 1, gain: 1, redline: 5500, active: true, tuned: 0,
       layers: { pulses: 1, intake: 1, turbo: 1, mech: 1, pops: 1 },
     };
     this.rpmS = 800;
@@ -124,6 +154,8 @@ export class EngineDsp {
     this.crackBp.bp(1900, 1.1, this.sr);
     this.flutBp.bp(1100, 1.4, this.sr);
     this.hissHp.hp(5000, 0.7, this.sr);
+    this.bangBp.bp(240, 0.8, this.sr);
+    this.tune = { ...TUNE_DEFAULT, ...(cfg.tune ?? {}) };
   }
 
   set(p: EngineParamsIn): void {
@@ -161,10 +193,18 @@ export class EngineDsp {
     this.firings++;
     this.log?.push([sampleIdx, bank]);
     const p = this.p;
+    const tu = this.tune, tn = p.tuned;
     if (p.cut) {
       // fuel cut: no combustion; sometimes unburnt fuel lights in the hot exhaust
       if (this.rnd() < 0.07 * cfg.limiterPops * p.layers.pops) this.trigPop(0.7 + 0.3 * this.rnd());
+      if (tn > 0 && this.rnd() < tu.limiterBang * tn * p.layers.pops) this.trigBang(0.7 + 0.3 * this.rnd());
       return;
+    }
+    // tuned burble after a lift-off: rich overrun mixture lights in the exhaust (crackle + occasional heavy bang)
+    if (tn > 0 && this.burbleT > 0 && this.thrS < 0.12) {
+      const r = this.rnd();
+      if (r < tu.burbleBang * tn * p.layers.pops) this.trigBang(0.55 + 0.45 * this.rnd());
+      else if (r < (tu.burbleBang + tu.burbleCrackle) * tn * p.layers.pops) this.trigCrack(0.35 + 0.65 * this.rnd());
     }
     const rpmF = Math.min(1.2, this.rpmS / p.redline);
     let amp = (0.22 + 0.78 * this.loadS) * (0.55 + 0.45 * rpmF) * this.cylAmp[slot] * (1 + (this.rnd() * 2 - 1) * cfg.jitter);
@@ -180,12 +220,24 @@ export class EngineDsp {
     // overrun crackle (petrol, lifting off at high rpm while rpm is falling)
     if (this.thrS < 0.05 && this.rpmS > 2200 && this.rpmRate < -60) {
       const ch = cfg.crackle * 0.07 * Math.min(1, (this.rpmS - 2200) / 2500) * p.layers.pops;
-      if (this.rnd() < ch) {
-        this.crack.env = 1;
-        this.crack.amp = 0.25 + 0.6 * this.rnd();
-        this.crack.decay = Math.exp(-1 / ((0.002 + this.rnd() * 0.006) * this.sr));
-      }
+      if (this.rnd() < ch) this.trigCrack(0.25 + 0.6 * this.rnd());
     }
+  }
+
+  private trigCrack(a: number): void {
+    this.crack.env = 1;
+    this.crack.amp = a;
+    this.crack.decay = Math.exp(-1 / ((0.002 + this.rnd() * 0.006) * this.sr));
+  }
+
+  /** heavy backfire: low thump (falling sine) + a band-passed blast */
+  private trigBang(a: number): void {
+    if (this.bang.env > 0.3) return; // one bang at a time
+    this.bang.env = 1;
+    this.bang.amp = a;
+    this.bang.decay = Math.exp(-1 / ((0.025 + this.rnd() * 0.035) * this.sr));
+    this.bangPh = 0;
+    this.bangT = 0;
   }
 
   private trigPop(a: number): void {
@@ -211,9 +263,19 @@ export class EngineDsp {
     const panR = cfg.bankPan.map((x) => Math.sin(((x + 1) * Math.PI) / 4));
     // block-rate: filters, cut edge, blow-off detection
     this.updateFilters();
+    const tu = this.tune, tn = p.tuned;
     if (this.wasCut && !p.cut && this.rnd() < 0.6 * cfg.limiterPops * lay.pops) this.trigPop(0.8 + 0.4 * this.rnd());
+    if (this.wasCut && !p.cut && tn > 0 && this.rnd() < tu.cutReleaseBang * tn * lay.pops) this.trigBang(0.8 + 0.2 * this.rnd());
     this.wasCut = p.cut;
     const dtBlock = n / sr;
+    // lift-off from high rpm opens the burble window (longer the higher the rpm)
+    if (tn > 0 && this.thrPrev > 0.35 && p.throttle < 0.12 && this.rpmS > tu.burbleMinRpm) {
+      this.burbleT = tu.burbleTime * (0.5 + Math.min(1, (this.rpmS - tu.burbleMinRpm) / Math.max(500, p.redline - tu.burbleMinRpm)));
+    }
+    if (p.throttle > 0.3) this.burbleT = 0;
+    this.burbleT = Math.max(0, this.burbleT - dtBlock);
+    this.thrPrev = p.throttle;
+    const rasp = tu.rasp * tn, boom = 1 + tu.boom * tn;
     if (p.turbo && p.flutter > 0 && this.thrHist > 0.55 && p.throttle < 0.2 && this.boostS > 0.4 && this.flutterT <= 0) this.flutterT = t.flutterTime;
     this.thrHist += (p.throttle - this.thrHist) * Math.min(1, dtBlock / 0.25);
     this.rpmRate = (this.rpmS - this.rpmPrev) / dtBlock;
@@ -244,7 +306,12 @@ export class EngineDsp {
         }
         this.bankLp[b] += (e - this.bankLp[b]) * 0.25;
         const rs = this.bankRes[b];
-        const y = (this.bankLp[b] * 0.9 + rs[0].run(e) * 1.4 + rs[1].run(e) * 0.7 + rs[2].run(e) * 0.3 * (0.5 + this.loadS)) * lay.pulses;
+        let y = (this.bankLp[b] * 0.9 * boom + rs[0].run(e) * 1.4 * boom + rs[1].run(e) * 0.7 + rs[2].run(e) * 0.3 * (0.5 + this.loadS) * (1 + rasp)) * lay.pulses;
+        // straight-pipe rasp: asymmetric soft clip adds odd + even harmonics, more under load
+        if (rasp > 0) {
+          const x = y * (1 + rasp * (2 + 4 * this.loadS));
+          y = ((x + 0.15 * x * Math.abs(x)) / (1 + Math.abs(x))) * (1 + rasp * 0.5);
+        }
         l += y * panL[b];
         r += y * panR[b];
       }
@@ -284,8 +351,19 @@ export class EngineDsp {
         this.pop.env *= this.pop.decay;
       }
       if (this.crack.env > 1e-4) {
-        c += this.crackBp.run((this.rnd() * 2 - 1) * this.crack.env * this.crack.amp) * 1.8;
+        c += this.crackBp.run((this.rnd() * 2 - 1) * this.crack.env * this.crack.amp) * 1.8 * (1 + tn);
         this.crack.env *= this.crack.decay;
+      }
+      if (this.bang.env > 1e-4) {
+        const be = this.bang.env * this.bang.amp * tu.bangGain;
+        this.bangT += 1 / sr;
+        this.bangPh += (55 + 110 * Math.exp(-this.bangT * 40)) / sr;
+        const atk = Math.min(1, this.bangT / 0.0015);
+        const x = (Math.sin(2 * Math.PI * this.bangPh) * 1.6 + this.bangBp.run(this.rnd() * 2 - 1) * 3.2) * be * atk;
+        c += x;
+        l += x * 0.25;
+        r += x * 0.25;
+        this.bang.env *= this.bang.decay;
       }
       let oL = (l + c) * g0 * this.gainS;
       let oR = (r + c) * g0 * this.gainS;

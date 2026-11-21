@@ -3,8 +3,8 @@
   "fpsOptions": [0, 30, 45, 60, 90, 120],
   "scale": { "min": 0.3, "max": 2.0, "step": 0.05 },
   "defaults": {
-    "desktop": { "quality": "auto", "fpsCap": 0, "scale": 0, "showFps": false, "touch": "auto", "driftAssist": true },
-    "mobile": { "quality": "low", "fpsCap": 30, "scale": 0, "showFps": false, "touch": "auto", "driftAssist": true }
+    "desktop": { "quality": "auto", "fpsCap": 0, "scale": 0, "showFps": false, "touch": "auto", "driftAssist": true, "exhaust": true, "steer": "arrows" },
+    "mobile": { "quality": "low", "fpsCap": 30, "scale": 0, "showFps": false, "touch": "auto", "driftAssist": true, "exhaust": true, "steer": "arrows" }
   },
   "maxDpr": { "desktop": 1.25, "mobile": 1.5 },
   "touch": { "stickRadius": 64, "steerExponent": 1.35, "lookGain": 1.6 }

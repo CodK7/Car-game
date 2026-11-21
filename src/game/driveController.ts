@@ -1,6 +1,7 @@
 // Maps player input to the vehicle: pedals/steer, automatic reverse, manual shifting, drive modes, lockers, tyre
 // pressure. Key bindings (also shown in the HUD help):
 //   W/S throttle/brake (S at standstill = reverse in auto), A/D steer, Space handbrake, Shift clutch
+//   Space (or S) + W at standstill = rev in neutral (auto)
 //   E/Q shift up/down (manual), M auto/manual, 1/2/3 = 2H/4H/4L, L rear locker, K front locker
 //   [ / ] tyre pressure -/+ 2 psi, C camera, R reset to road/upright
 import type { Input, Controls } from '../core/input';
@@ -41,7 +42,11 @@ export class DriveController {
         c.throttle = c.brake;
         c.brake = t;
       }
-      if (v.gear === 0) v.gear = 1;
+      // rev in place (hajwala): at a standstill, handbrake or brake held + throttle = neutral, so the engine free-revs
+      // and bounces on the limiter; releasing the brake drops it back into drive
+      const revInPlace = v.gear >= 0 && (c.handbrake > 0.5 || c.brake > 0.3) && c.throttle > 0.3 && Math.abs(sp) < 0.5;
+      if (revInPlace) v.gear = 0;
+      else if (v.gear === 0 && !(c.throttle > 0.05 && (c.handbrake > 0.5 || c.brake > 0.3))) v.gear = 1;
     } else {
       if (input.hit('KeyE')) v.gear = Math.min(v.spec.gearbox.ratios.length, v.gear + 1);
       if (input.hit('KeyQ')) v.gear = Math.max(-1, v.gear - 1);

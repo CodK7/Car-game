@@ -20,6 +20,20 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U4 — settings + phone/tablet | DONE (no real phone tested) | 97 tests, smoke 5/5, `tests/measure_fpscap.mjs`, phone-size check in the Browser pane |
 | U5 — Patrol only, drift setup, Ultra/Legendary | DONE (Ultra/Legendary FPS unverified) | 90 tests, smoke 7/7, `tests/drift.test.ts` → `tests/tmp/drift_metrics.json`, `docs/evidence/u5_drift_hud.jpg` |
 | U6 — Android APK | DONE (not installed on a real phone) | 93 tests, `npm run apk` → `release/WahibaSands.apk` (38.0 MB), aapt badging OK, APK web build checked at 844×390 in the Browser pane |
+| U7 — sound mix, tuned exhaust, arrows, gauge HUD, personal APK | DONE (sound not judged by ear) | 96 tests, smoke 7/7, `tests/revInPlace.test.ts`, `tests/audio.test.ts`, HUD + arrows checked at 844×390 in the Browser pane |
+
+## U7 — sound mix, tuned exhaust (طرب), arrow steering, gauge HUD, personal APK (DONE, 2026-11-21)
+
+User requests: quieter sand and a slightly louder engine; a "tarab" exhaust (pops, crackle, limiter bouncing); arrows instead of the stick; the top-right panel as a car instrument cluster; the Nissan body in every case (the phone APK showed the blocky procedural body).
+
+- **Mix** (`audio.json`): tyre scrub 0.35 → 0.16, sand spray 0.22 → 0.09, rolling 0.08 → 0.05; I6 engine gain 0.55 → 0.78.
+- **Tuned exhaust** (`engineDsp.ts` TuneCfg, `audio.json → engines.I6.tune`, vehicle `tuned`): straight-pipe rasp (soft clip) + low boom; after a lift-off above 1900 rpm, a burble window (~0.6–1.2 s) with crackles and heavy bangs; bangs while the limiter cuts and when the cut ends. Settings → Exhaust sound: Tuned / Stock (default Tuned).
+  - Test: lift-off burble RMS stock 0.018 → tuned 0.130 (peak 0.64); limiter bounce peak 0.77, finite, click ratio < 60.
+- **Rev in place**: automatic + standstill + handbrake (or brake) + gas = neutral. The engine free-revs and bounces on the limiter; releasing the brake selects drive. `tests/revInPlace.test.ts`; in the browser (HB + gas buttons): 19 limiter events in 2.5 s.
+- **Touch steering**: ◀ ▶ buttons (default) feed ArrowLeft/ArrowRight, so they use the rate-limited, speed-sensitive keyboard steering. The analog stick is still available in Settings → Touch steering. Checked: ▶ held 0.6 s → steer 1.0, released → 0.
+- **Gauge HUD** (`src/game/dashHud.ts`): SVG tachometer (red zone from the redline, needle updated every frame), digital speed + gear in the centre (red shift light 250 rpm before the redline), side column 4×4 mode / lockers / psi / sink / coolant temp; drift, rope and mission lines below.
+- **Nissan model on the phone**: quality never changed the body. The APK and the zip are built without `public/local`, so they fall back to the procedural body. New `npm run apk:personal` → `release/WahibaSands_personal.apk` with the model (Vite mode `personal`, the model loads without the HEAD probe). For the user's own phone only; `npm run apk` / `npm run share` stay without it.
+- Open: the sound was tuned by numbers, not by ear. The personal APK was not installed on a real phone.
 
 ## U6 — Android APK (DONE, 2026-11-21)
 

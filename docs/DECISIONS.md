@@ -204,6 +204,13 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 - **U6.4 Landscape only (sensorLandscape)**, fullscreen, screen kept on: it is a driving game and the touch layout (U4) is designed for landscape.
 - **U6.5 Cleartext allowed** so the APK can reach `npm run server` on the LAN (`ws://<PC IP>:8787`) from the `https://localhost` WebView origin.
 
+## U7 — sound, controls, HUD, personal APK (2026-11-21)
+
+- **U7.1 "Tarab" exhaust = tuned-exhaust behaviour** of Gulf hajwala cars: burble with crackles and bangs on lift-off, bangs on the rev limiter, raspier straight-pipe tone. Default on, with a Stock switch. ASSUMPTION: all values (burble 1.2 s, crackle 0.32 / bang 0.07 per firing, limiter bang 0.4, rasp 0.6, boom 0.45) are set by numbers, not by ear.
+- **U7.2 Rev in place = handbrake (or brake) + gas at a standstill → neutral.** Otherwise the automatic holds the engine near the converter stall speed (2300 rpm), so the limiter can never be reached while parked.
+- **U7.3 "Arrows instead of gear" read as arrow steering buttons replacing the round stick** (the stick looks like a gear knob). The stick stays as a setting.
+- **U7.4 Personal APK with the third-party model.** U2.1 kept the model local only. The user asked for the Nissan body in every case, so an opt-in build (`npm run apk:personal`) packs it for the user's own phone. The default APK and the zip still never contain it, and the personal APK must not be shared.
+
 ## Autonomous decisions (overnight run, no user available)
 
 1. Tool versions: Three.js 0.170, Vite 8, TypeScript 7, Vitest 5 (installed today's stable versions).

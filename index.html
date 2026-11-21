@@ -61,6 +61,9 @@
       #touch .pedal.gas { height: 132px; background: rgba(60, 110, 50, 0.55); }
       #touch .pedal.brake { height: 104px; background: rgba(120, 45, 35, 0.55); }
       #touch .pedal.hb { width: 62px; height: 62px; font-size: 15px; }
+      #touch .arrows { position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; gap: 14px; }
+      #touch .arrow { width: 96px; height: 96px; border-radius: 18px; font-size: 38px; }
+      html.steer-stick #touch .arrows, html:not(.steer-stick) #touch .zone { display: none; }
       #touch .zone { position: absolute; left: 0; bottom: 0; width: 42%; height: 62%; pointer-events: auto; touch-action: none; }
       #touch .base { position: absolute; left: calc(110px + env(safe-area-inset-left)); top: calc(100% - 110px - env(safe-area-inset-bottom)); width: 136px; height: 136px; margin: -68px 0 0 -68px; border-radius: 50%; border: 2px solid rgba(255, 230, 190, 0.35); background: rgba(24, 17, 11, 0.3); }
       #touch .base.active { border-color: rgba(255, 230, 190, 0.6); }
@@ -76,6 +79,8 @@
         #touch .pedal.gas { height: 112px; }
         #touch .pedal.brake { height: 88px; }
         #touch .pedal.hb { width: 54px; height: 54px; }
+        #touch .arrow { width: 80px; height: 80px; font-size: 32px; }
+        #touch .arrows { gap: 10px; }
         #touch .rec { gap: 6px; bottom: calc(16px + env(safe-area-inset-bottom)); }
       }
       @media (max-height: 520px) { #loading .wrap { gap: 7px; padding: 10px 0; } #loading h3 { margin-top: 4px; } #loading .car { min-height: 0; } #loading .keys { display: none; } }

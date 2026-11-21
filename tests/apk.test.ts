@@ -11,10 +11,12 @@ describe('android apk', () => {
     expect(read('Tools/Apk/make_apk.mjs')).toContain("path.join(release, 'apk-web')");
   });
 
-  it('never ships public/local and uses the share build mode', () => {
+  it('never ships public/local and uses the share build mode (except the opt-in personal APK)', () => {
     const s = read('Tools/Apk/make_apk.mjs');
-    expect(s).toContain("mode: 'share'");
+    expect(s).toContain("mode: personal ? 'personal' : 'share'");
+    expect(s).toContain("process.argv.includes('--personal')");
     expect(s).toContain("rmSync(path.join(web, 'local')");
+    expect(s).toContain("'WahibaSands_personal.apk' : 'WahibaSands.apk'");
   });
 
   it('activity is landscape, fullscreen and keeps the screen on', () => {

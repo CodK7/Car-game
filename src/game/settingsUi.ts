@@ -1,7 +1,7 @@
 // Settings (gear button, top-left, also on the start screen): quality, FPS limit, resolution, FPS counter,
 // touch controls, fullscreen, language. Values live in src/core/settings.ts (saved in localStorage).
 import type { App } from '../app';
-import { Settings, defaultSettings, sanitize, isMobileDevice, FPS_OPTIONS, SCALE, TouchMode } from '../core/settings';
+import { Settings, defaultSettings, sanitize, isMobileDevice, FPS_OPTIONS, SCALE, TouchMode, SteerMode } from '../core/settings';
 import type { QualityName } from '../core/params';
 import { t, getLang, setLang, isRtl, onLangChange, Lang } from '../core/i18n';
 
@@ -96,6 +96,8 @@ export class SettingsUi {
     if (k === 'showFps') this.update({ showFps: v === '1' });
     if (k === 'touch') this.update({ touch: v as TouchMode });
     if (k === 'drift') this.update({ driftAssist: v === '1' });
+    if (k === 'exhaust') this.update({ exhaust: v === '1' });
+    if (k === 'steer') this.update({ steer: v as SteerMode });
     if (k === 'reset') this.update(defaultSettings());
     if (k === 'lang') {
       if (this.app.game) this.app.game.setLanguage(v as Lang);
@@ -149,6 +151,8 @@ export class SettingsUi {
     h += `<div class="note">${t('set.resNote')}</div>`;
     h += `<h3>${t('set.showFps')}</h3><div class="row">${btn('showFps:1', t('set.on'), s.showFps)}${btn('showFps:0', t('set.off'), !s.showFps)}</div>`;
     h += `<h3>${t('set.drift')}</h3><div class="row">${btn('drift:1', t('set.on'), s.driftAssist)}${btn('drift:0', t('set.off'), !s.driftAssist)}</div><div class="note">${t('set.driftNote')}</div>`;
+    h += `<h3>${t('set.exhaust')}</h3><div class="row">${btn('exhaust:1', t('set.ex.tuned'), s.exhaust)}${btn('exhaust:0', t('set.ex.stock'), !s.exhaust)}</div><div class="note">${t('set.exhaustNote')}</div>`;
+    h += `<h3>${t('set.steer')}</h3><div class="row">${btn('steer:arrows', t('set.st.arrows'), s.steer === 'arrows')}${btn('steer:stick', t('set.st.stick'), s.steer === 'stick')}</div>`;
     h += `<h3>${t('set.touch')}</h3><div class="row">${(['auto', 'on', 'off'] as const).map((m) => btn('touch:' + m, t('set.t.' + m), s.touch === m)).join('')}</div>`;
     h += `<h3>${t('set.lang')}</h3><div class="row">${btn('lang:ar', 'العربية', getLang() === 'ar')}${btn('lang:en', 'English', getLang() === 'en')}</div>`;
     h += `<h3></h3><div class="row">${canFull ? btn('full', isFull ? t('set.fullOff') : t('set.fullOn')) : ''}${btn('reset', t('set.reset'))}</div>`;

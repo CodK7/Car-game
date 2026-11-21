@@ -107,6 +107,8 @@ export class AudioSystem {
   mute = P.mute;
   layers: Layers = { pulses: 1, intake: 1, turbo: 1, mech: 1, pops: 1, scrub: 1, roll: 1, spray: 1, whine: 1, wind: 1, impacts: 1, reverb: 1 };
   audition = { on: false, rpm: 2500, load: 0.5, throttle: 0.5, boost: 0.5, speed: 10, slip: 0, loose: 0.8, psi: 20, cut: false, lowRange: false };
+  /** tuned exhaust (settings: Exhaust tuned/stock); multiplied by the vehicle's audio.json `tuned` amount */
+  tunedExhaust = true;
   /** main-thread cost of update() in ms (debug overlay) */
   updateMs = 0;
   cabin = false;
@@ -140,6 +142,7 @@ export class AudioSystem {
   constructor() {
     tun('Audio', this, 'volume', 0, 1, 0.01);
     tun('Audio', this, 'mute');
+    tun('Audio', this, 'tunedExhaust');
     for (const k of Object.keys(this.layers)) tun('Audio layers', this.layers, k, 0, 1, 0.05);
     for (const [k, v] of Object.entries(this.audition)) {
       const range: Record<string, [number, number, number]> = {
@@ -371,6 +374,7 @@ export class AudioSystem {
       flutter: A.on ? Math.max(0.5, this.flutterAmt) : this.flutterAmt,
       redline: e.redlineRpm,
       gain: 1,
+      tuned: this.tunedExhaust ? ((cfg.vehicles as Record<string, { tuned?: number }>)[vehName]?.tuned ?? 0) : 0,
       layers: { pulses: lay.pulses, intake: lay.intake, turbo: lay.turbo, mech: lay.mech, pops: lay.pops },
     });
     if (this.engineSample) this.set(this.engineSample.playbackRate, Math.max(0.2, (A.on ? A.rpm : rpmSim) / ((cfg.samples as any).engine.rpm || 3000)), 0.03);

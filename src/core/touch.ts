@@ -1,5 +1,5 @@
 // On-screen touch controls for phones and tablets (DOM). Multi-touch via pointer events:
-//   left: floating steering stick (analog) · right: gas, brake/reverse, handbrake pedals
+//   left: steering arrows ◀ ▶ (default; rate-limited like the keyboard) or a floating analog stick (settings: steer) · right: gas, brake/reverse, handbrake pedals
 //   top: menu, camera, reset, 4x4 mode, tyre psi -/+ · bottom: winch, reel in, recovery car, dig
 //   drag anywhere else on the screen: orbit the camera.
 // Buttons feed Input.virt (analog) or Input.hold(code) (virtual keys), so the game logic is unchanged.
@@ -23,6 +23,10 @@ const REC: Btn[] = [
   { cls: 'tb', label: '🚙', code: 'KeyT', tip: 'touch.tow' },
   { cls: 'tb', label: '⛏', code: 'KeyG', tip: 'touch.dig' },
 ];
+const ARROWS: Btn[] = [
+  { cls: 'arrow', label: '◀', code: 'ArrowLeft', tip: 'touch.left' },
+  { cls: 'arrow', label: '▶', code: 'ArrowRight', tip: 'touch.right' },
+];
 const PEDALS: Btn[] = [
   { cls: 'pedal hb', label: 'HB', pedal: 'handbrake', tip: 'touch.handbrake' },
   { cls: 'pedal brake', label: '▼', pedal: 'brake', tip: 'touch.brake' },
@@ -43,7 +47,7 @@ export class TouchControls {
     this.root = document.createElement('div');
     this.root.id = 'touch';
     const row = (cls: string, list: Btn[]) => `<div class="${cls}">${list.map((b) => `<button class="${b.cls}" ${b.code ? `data-code="${b.code}"` : ''} ${b.pedal ? `data-pedal="${b.pedal}"` : ''} data-tip="${b.tip ?? ''}">${b.label}</button>`).join('')}</div>`;
-    this.root.innerHTML = `<div class="zone"><div class="base"><div class="knob"></div></div></div>` + row('top', TOP) + row('rec', REC) + row('pedals', PEDALS);
+    this.root.innerHTML = `<div class="zone"><div class="base"><div class="knob"></div></div></div>` + row('arrows', ARROWS) + row('top', TOP) + row('rec', REC) + row('pedals', PEDALS);
     parent.appendChild(this.root);
     this.stick = this.root.querySelector('.zone') as HTMLDivElement;
     this.knob = this.root.querySelector('.knob') as HTMLDivElement;

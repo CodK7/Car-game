@@ -18,6 +18,7 @@ import { VehicleCamera } from '../vehicle/cameras';
 import { DriveController } from './driveController';
 import { tun } from '../core/tunables';
 import { t } from '../core/i18n';
+import { DashHud } from './dashHud';
 import driftCfg from '../config/drift.json';
 
 export const SIM_DT = 1 / 120;
@@ -46,6 +47,7 @@ export class DriveSession {
   private helpEl = document.getElementById('help') as HTMLElement | null;
   private msgT = 0;
   private hudT = 0;
+  private dash: DashHud | null = null;
   private stuckT = 0;
   private time = 0;
   private deformRes = 0;
@@ -97,7 +99,10 @@ export class DriveSession {
     this.group.add(this.ropeMesh, this.anchorMesh);
     this.cam = new VehicleCamera(camera);
     this.ctl.autoDrive = P.auto;
-    if (this.hud) this.hud.style.display = 'block';
+    if (this.hud) {
+      this.hud.style.display = 'block';
+      this.dash = new DashHud(this.hud);
+    }
     if (this.helpEl)
       this.helpEl.textContent = t('help.drive');
     tun('Vehicle', this.sim, 'mass', 1200, 4000, 10);
@@ -325,21 +330,29 @@ export class DriveSession {
       this.flash(t('ds.stuck'));
       this.stuckT = -6;
     }
+    if (!this.dash) return;
+    const e = s.spec.engine;
+    this.dash.needle(s.rpm, e.redlineRpm, e.limiterRpm);
     this.hudT += dt;
-    if (!this.hud || this.hudT < 0.1) return;
+    if (this.hudT < 0.1) return;
     this.hudT = 0;
-    const kmh = Math.abs(s.speed) * 3.6;
-    const g = s.gear < 0 ? 'R' : s.gear === 0 ? 'N' : String(s.gear);
-    const lock = `${s.rearLock ? 'R' : '-'}${s.frontLock ? 'F' : '-'}`;
-    const sink = Math.max(...s.wheels.map((w) => w.sink.depth)) * 100;
-    this.hud.innerHTML =
-      `<span class="big">${kmh.toFixed(0)}</span> ${t('hud.kmh')}\n` +
-      `${s.rpm.toFixed(0).padStart(4)} ${t('hud.rpm')}  ${t('hud.gear')} ${g}${s.autoGearbox ? ' A' : ' M'}\n` +
-      `${s.mode}  ${t('hud.lockers')} ${lock}  ${s.wheels[0].pressurePsi.toFixed(0)} psi\n` +
-      `${t('hud.sink')} ${sink.toFixed(0)} ${t('hud.cm')}${s.beached ? '  ' + t('hud.beached') : ''}` +
-      this.driftHud() +
-      this.ropeHud() +
-      (this.extraHud ? this.extraHud() : '');
+    this.dash.update(
+      {
+        kmh: Math.abs(s.speed) * 3.6,
+        rpm: s.rpm,
+        redline: e.redlineRpm,
+        limiter: e.limiterRpm,
+        gear: s.gear < 0 ? 'R' : s.gear === 0 ? 'N' : String(s.gear),
+        auto: s.autoGearbox,
+        mode: s.mode,
+        lock: `${s.rearLock ? 'R' : '-'}${s.frontLock ? 'F' : '-'}`,
+        psi: s.wheels[0].pressurePsi,
+        sinkCm: Math.max(...s.wheels.map((w) => w.sink.depth)) * 100,
+        beached: s.beached,
+        tempC: s.engineTempC,
+      },
+      this.driftHud() + this.ropeHud() + (this.extraHud ? this.extraHud() : ''),
+    );
   }
 
   /** drift angle + combo score (src/config/drift.json → hud) */

@@ -69,7 +69,9 @@ export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDe
   // the shareable zip (`npm run share`, Vite mode "share") never ships public/local, so do not even probe for it
   if (import.meta.env.MODE === 'share') return;
   const url = new URL(def.url, document.baseURI).href;
-  fetch(url, { method: 'HEAD' })
+  // personal APK (`npm run apk:personal`): the model is packed in, load it directly (the WebView server may not answer HEAD)
+  const probe = import.meta.env.MODE === 'personal' ? Promise.resolve(new Response(null, { status: 200, headers: { 'content-type': 'model/gltf-binary' } })) : fetch(url, { method: 'HEAD' });
+  probe
     .then((r) => {
       if (!r.ok || (r.headers.get('content-type') ?? '').includes('text/html')) throw new Error('no model');
       return new GLTFLoader().loadAsync(url);

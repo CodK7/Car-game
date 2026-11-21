@@ -18,7 +18,8 @@
       "crackle": 1.0,
       "limiterPops": 1.0,
       "intake": 0.22,
-      "gain": 0.55
+      "gain": 0.78,
+      "tune": { "_note": "tuned exhaust (طرب): burble/crackle/bangs after lift-off, bangs on the rev limiter, straight-pipe rasp. ASSUMPTION: set by numbers, see engineDsp.ts TuneCfg", "burbleTime": 1.2, "burbleMinRpm": 1900, "burbleCrackle": 0.32, "burbleBang": 0.07, "limiterBang": 0.4, "cutReleaseBang": 0.9, "bangGain": 1.0, "rasp": 0.6, "boom": 0.45 }
     },
     "V6": {
       "_firing": "60-degree V6 (Toyota GR family), firing order 1-2-3-4-5-6, one cylinder every 120 deg; odd cylinders = bank A, even = bank B (ASSUMPTION: GR numbering). Even firing, smoother and raspier than the V8.",
@@ -57,12 +58,12 @@
   },
   "turbo": { "whineHzMin": 2400, "whineHzMax": 7800, "whineGain": 0.05, "hissGain": 0.04, "flutterHz": 21, "flutterGain": 0.18, "flutterTime": 0.55 },
   "vehicles": {
-    "patrol": { "engine": "I6", "flutter": 1.0, "whineLow4L": 0.05 }
+    "patrol": { "engine": "I6", "flutter": 1.0, "whineLow4L": 0.05, "tuned": 1.0 }
   },
   "surface": {
-    "scrubGain": 0.35, "scrubHzLoose": 700, "scrubHzHard": 2200, "scrubPsiRef": 32,
-    "sprayGain": 0.22, "sprayHz": 3800,
-    "rollGain": 0.08,
+    "scrubGain": 0.16, "scrubHzLoose": 700, "scrubHzHard": 2200, "scrubPsiRef": 32,
+    "sprayGain": 0.09, "sprayHz": 3800,
+    "rollGain": 0.05,
     "gearWhineTeeth": 31, "gearWhineGain": 0.05,
     "impactMinN": 4000, "impactGain": 0.9,
     "bottomMinSpeed": 0.6, "bottomGain": 0.7

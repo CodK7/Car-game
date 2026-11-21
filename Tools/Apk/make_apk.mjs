@@ -3,6 +3,8 @@
 // copying the file to the phone and allowing "install unknown apps". Needs a JDK (17+) and the Android SDK
 // (platform + build-tools); found via JAVA_HOME / ANDROID_HOME or the default Windows/macOS/Linux locations.
 // public/local/ (the user's own third-party models) is never shipped, same rule as `npm run share`.
+// Exception: `npm run apk:personal` (--personal) builds release/WahibaSands_personal.apk WITH public/local (the Nissan
+// body model) for the user's own phone only. That file must not be shared (third-party mod, see public/local/README.md).
 import { build } from 'vite';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +17,8 @@ const root = path.resolve(here, '../..');
 const release = path.join(root, 'release');
 const web = path.join(release, 'apk-web'); // = webDir in capacitor.config.json
 const android = path.join(root, 'android');
-const out = path.join(release, 'WahibaSands.apk');
+const personal = process.argv.includes('--personal');
+const out = path.join(release, personal ? 'WahibaSands_personal.apk' : 'WahibaSands.apk');
 const win = process.platform === 'win32';
 
 const sdk = findSdk();
@@ -28,10 +31,15 @@ if (!env.JAVA_HOME) {
 // 1. web build (mode "share": modelBody skips the public/local probe, see src/vehicle/modelBody.ts)
 execFileSync(process.execPath, [path.join(root, 'node_modules/typescript/bin/tsc'), '--noEmit'], { cwd: root, stdio: 'inherit' });
 mkdirSync(release, { recursive: true });
-await build({ root, mode: 'share', logLevel: 'warn', build: { outDir: web, emptyOutDir: true } });
-rmSync(path.join(web, 'local'), { recursive: true, force: true });
-for (const f of walk(web)) {
-  if (/\.glb$/i.test(f)) throw new Error(`refusing to ship a model file: ${f}`);
+// personal: mode "personal" keeps the model probe and public/local
+await build({ root, mode: personal ? 'personal' : 'share', logLevel: 'warn', build: { outDir: web, emptyOutDir: true } });
+if (personal) {
+  if (!existsSync(path.join(web, 'local/patrol_vtc.glb'))) console.warn('WARNING: public/local/patrol_vtc.glb not found, the personal APK will use the procedural body');
+} else {
+  rmSync(path.join(web, 'local'), { recursive: true, force: true });
+  for (const f of walk(web)) {
+    if (/\.glb$/i.test(f)) throw new Error(`refusing to ship a model file: ${f}`);
+  }
 }
 
 // 2. copy it into the Android project (android/ is committed; `cap add` only on a fresh checkout without it)
@@ -48,6 +56,7 @@ else execFileSync('./gradlew', args, { cwd: android, stdio: 'inherit', env });
 const apk = path.join(android, 'app/build/outputs/apk/debug/app-debug.apk');
 copyFileSync(apk, out);
 console.log(`APK ${path.relative(root, out)}  ${(statSync(out).size / 1e6).toFixed(1)} MB`);
+if (personal) console.log('Personal APK: contains the third-party Patrol model. Install it on your own phone only, do not share it.');
 
 function findSdk() {
   const c = [

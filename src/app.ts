@@ -188,6 +188,8 @@ export class App {
     writeSettings(s);
     this.limiter.cap = s.fpsCap;
     if (this.drive) this.drive.ctl.driftAssist = s.driftAssist;
+    this.audio.tunedExhaust = s.exhaust;
+    if (typeof document !== 'undefined') document.documentElement.classList.toggle('steer-stick', s.steer === 'stick');
     if (!P.raw.has('quality')) this.quality.setMode(s.quality);
     this.quality.setScale(s.scale);
     if (this.fpsEl) this.fpsEl.style.display = s.showFps ? 'block' : 'none';
@@ -204,6 +206,8 @@ export class App {
   start(): void {
     this.limiter.cap = this.settings.fpsCap;
     if (this.drive) this.drive.ctl.driftAssist = this.settings.driftAssist;
+    this.audio.tunedExhaust = this.settings.exhaust;
+    document.documentElement.classList.toggle('steer-stick', this.settings.steer === 'stick');
     if (this.fpsEl) this.fpsEl.style.display = this.settings.showFps ? 'block' : 'none';
     this.last = performance.now();
     let lastRaf = performance.now();

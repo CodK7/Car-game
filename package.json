@@ -13,6 +13,7 @@
     "server": "node server/server.mjs",
     "share": "node Tools/Share/make_zip.mjs",
     "apk": "node Tools/Apk/make_apk.mjs",
+    "apk:personal": "node Tools/Apk/make_apk.mjs --personal",
     "data": "uv run --directory Tools/GIS python ../Web/export_web.py"
   },
   "dependencies": {
