@@ -3,6 +3,8 @@
 // (git-ignored), so a clean checkout falls back to the procedural body. The converter writes the model in the game's
 // body axes (x right, y up, front = -z) with the origin at the midpoint between the axle centres at hub height;
 // each material carries `extras` (kind, colour, gloss...) that are mapped onto objMaterial here.
+// Models made by Tools/Models/import_glb.mjs may also carry a node named "wheel" (one road wheel centred on its hub, show
+// face +x); it is handed to VehicleView through `target.userData.modelWheel` and replaces the procedural wheels.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { objMaterial } from '../gfx/objMaterial';
@@ -19,6 +21,17 @@ export interface ModelDef {
   fitWheelbase?: boolean;
   /** cockpit eye in the model's frame (origin = axle midpoint at hub height) */
   eye?: [number, number, number];
+  /** hide the procedural fallback body while the model loads (shown again only if loading fails) */
+  hideFallback?: boolean;
+  /** use the model's own "wheel" node instead of the procedural wheels */
+  wheels?: boolean;
+}
+
+/** a road wheel taken from the model: centred on the hub, axle along x, show face +x */
+export interface ModelWheel {
+  group: THREE.Group;
+  radius: number;
+  width: number;
 }
 
 interface Extras {
@@ -29,6 +42,8 @@ interface Extras {
   opacity: number;
   shadow: boolean;
   interior: boolean;
+  /** the map is a neutral shading map (import_glb.mjs "grey"): multiply it with the paint / colour */
+  tint?: boolean;
 }
 
 /** Body-frame transform that puts the model's hub line on the sim's rest wheel centres. */
@@ -44,7 +59,8 @@ export function modelPlacement(spec: VehicleSpec, def: ModelDef, hubZ: [number, 
 
 function materialFor(x: Extras, paintHex: string, map: THREE.Texture | null): THREE.ShaderMaterial {
   // a baked skin texture already holds the config's paint colours, so it is used as-is (white tint)
-  const color = map ? '#ffffff' : x.kind === 'paint' ? paintHex : x.color;
+  const base = x.kind === 'paint' ? paintHex : x.color;
+  const color = map && !x.tint ? '#ffffff' : base;
   const transparent = x.opacity < 0.999;
   const m = objMaterial({
     color,
@@ -69,6 +85,8 @@ export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDe
   // the shareable zip (`npm run share`, Vite mode "share") never ships public/local, so do not even probe for it
   if (import.meta.env.MODE === 'share') return;
   const url = new URL(def.url, document.baseURI).href;
+  const fallback = def.hideFallback ? target.children.filter((c) => c.visible) : [];
+  for (const c of fallback) c.visible = false;
   // personal APK (`npm run apk:personal`): the model is packed in, load it directly (the WebView server may not answer HEAD)
   const probe = import.meta.env.MODE === 'personal' ? Promise.resolve(new Response(null, { status: 200, headers: { 'content-type': 'model/gltf-binary' } })) : fetch(url, { method: 'HEAD' });
   probe
@@ -81,7 +99,9 @@ export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDe
       const ex = (gltf.parser.json.extras ?? {}) as { hubF_z?: number; hubR_z?: number };
       const pl = modelPlacement(spec, def, [ex.hubF_z ?? -1.48, ex.hubR_z ?? 1.48]);
       const cache = new Map<string, THREE.ShaderMaterial>();
-      root.traverse((o) => {
+      const wheelNode = root.getObjectByName('wheel');
+      if (wheelNode) wheelNode.removeFromParent();
+      const convert = (o: THREE.Object3D) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         const src = mesh.material as THREE.MeshStandardMaterial;
@@ -96,7 +116,17 @@ export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDe
         if (!x.shadow) mesh.userData.noShadow = true;
         if (m.transparent) mesh.renderOrder = 2;
         mesh.geometry.computeBoundingSphere();
-      });
+      };
+      root.traverse(convert);
+      if (wheelNode && def.wheels && wheelNode.children.length) {
+        wheelNode.traverse(convert);
+        wheelNode.traverse((o) => (o.userData.noShadowDetail = true));
+        const wx = (gltf.parser.json.extras ?? {}) as { wheelR?: number; wheelW?: number };
+        const group = new THREE.Group();
+        group.add(wheelNode);
+        target.userData.modelWheel = { group, radius: wx.wheelR ?? 0.4, width: wx.wheelW ?? 0.26 } satisfies ModelWheel;
+        (target.userData.onModelWheel as (() => void) | undefined)?.();
+      }
       const holder = new THREE.Group();
       holder.name = 'modelBody';
       holder.position.copy(pl.pos);
@@ -111,5 +141,6 @@ export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDe
     })
     .catch(() => {
       /* no local model: keep the procedural body */
+      for (const c of fallback) c.visible = true;
     });
 }

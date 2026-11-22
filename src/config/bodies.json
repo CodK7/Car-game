@@ -1,5 +1,5 @@
 {
-  "_doc": "Procedural body designs (src/vehicle/vehicleMeshes.ts). u = metres back from the front bumper, v = metres above the ground, plan = fraction of half the body width. lower = body below the window line (bumpers, bonnet, doors, boot); cabin = glasshouse from the windscreen base (u0) to the rear glass base (u3). pillars are side-window bands [u0, u1] drawn as 'paint' or 'black'. Shapes are original approximations from public dimensions; no logos or badges.",
+  "_doc": "Procedural body designs (src/vehicle/vehicleMeshes.ts). u = metres back from the front bumper, v = metres above the ground, plan = fraction of half the body width. lower = body below the window line (bumpers, bonnet, doors, boot); cabin = glasshouse from the windscreen base (u0) to the rear glass base (u3). pillars are side-window bands [u0, u1] drawn as 'paint' or 'black'. Shapes are original approximations from public dimensions; no logos or badges. base = copy every field of that design first (the local-only model cars: their procedural body is only a fallback, hidden while the model loads; model.wheels = use the model's own wheel).",
   "patrol": {
     "style": "suv",
     "paint": "#d8d4ca",
@@ -21,5 +21,17 @@
     "flares": { "mat": "paint", "width": 0.085, "out": 0.045 },
     "roofRails": true, "sideSteps": true,
     "wheel": { "style": "spoke", "spokes": 6, "rim": "#b9bcbf", "face": "#b9bcbf", "lip": "#cfd1d3" }
+  },
+  "jeep": {
+    "base": "patrol",
+    "paint": "#d48e12",
+    "model": { "url": "local/jeep_jl.glb", "yOffset": 0.0, "pitchDeg": 0.0, "fitWheelbase": true, "eye": [-0.37, 1.1, 0.52], "hideFallback": true, "wheels": true },
+    "wheel": { "style": "spoke", "spokes": 8, "rim": "#2a2b2d", "face": "#2a2b2d", "lip": "#3a3b3d" }
+  },
+  "lc100": {
+    "base": "patrol",
+    "paint": "#efede6",
+    "model": { "url": "local/lc100.glb", "yOffset": 0.0, "pitchDeg": 0.0, "fitWheelbase": true, "eye": [-0.45, 1.05, 0.18], "hideFallback": true, "wheels": true },
+    "wheel": { "style": "multispoke", "spokes": 6, "rim": "#b9bcbf", "face": "#b9bcbf", "lip": "#cfd1d3" }
   }
 }

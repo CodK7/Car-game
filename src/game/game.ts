@@ -12,7 +12,9 @@ import { t, tf, getLang, setLang, isRtl, Lang } from '../core/i18n';
 import { PRESETS } from '../vehicle/vehicleSim';
 
 /** player vehicles in menu order (vehicles.json keys) */
-export const VEHICLES = Object.keys(PRESETS).filter((k) => !k.startsWith('_'));
+// local-only cars (imported models in public/local) are not offered in the shareable zip / APK (mode "share")
+const SHARE_BUILD = import.meta.env?.MODE === 'share';
+export const VEHICLES = Object.keys(PRESETS).filter((k) => !k.startsWith('_') && !(SHARE_BUILD && PRESETS[k].localOnly));
 
 const CSS = `
 #panel { z-index:5; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(860px,94vw); max-height:86vh; overflow:auto; background:rgba(24,17,11,.93); border:1px solid var(--line); border-radius:12px; padding:14px 18px; font:13px/1.45 "Segoe UI",system-ui,sans-serif; display:none; }
@@ -74,7 +76,7 @@ export class Game {
     window.addEventListener('beforeunload', () => writeSave(this.save));
     // apply the saved build to the starting vehicle
     // saves from older versions may name a car that was removed: fall back to the first one
-    if (!PRESETS[this.save.vehicle]) this.save.vehicle = VEHICLES[0];
+    if (!VEHICLES.includes(this.save.vehicle)) this.save.vehicle = VEHICLES[0];
     this.applyVehicle(P.veh ? drive.kind : this.save.vehicle);
     this.applyHelp();
   }

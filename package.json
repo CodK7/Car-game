@@ -24,9 +24,13 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^26.6.6",
     "@types/three": "^0.170.0",
     "@types/ws": "^8.18.2",
+    "assimpjs": "^0.0.10",
     "meshoptimizer": "^0.22.0",
     "puppeteer-core": "^25.17.0",
     "typescript": "^7.0.2",

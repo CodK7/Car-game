@@ -21,6 +21,25 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U5 — Patrol only, drift setup, Ultra/Legendary | DONE (Ultra/Legendary FPS unverified) | 90 tests, smoke 7/7, `tests/drift.test.ts` → `tests/tmp/drift_metrics.json`, `docs/evidence/u5_drift_hud.jpg` |
 | U6 — Android APK | DONE (not installed on a real phone) | 93 tests, `npm run apk` → `release/WahibaSands.apk` (38.0 MB), aapt badging OK, APK web build checked at 844×390 in the Browser pane |
 | U7 — sound mix, tuned exhaust, arrows, gauge HUD, personal APK | DONE (sound not judged by ear) | 96 tests, smoke 7/7, `tests/revInPlace.test.ts`, `tests/audio.test.ts`, HUD + arrows checked at 844×390 in the Browser pane |
+| U8 — Jeep Wrangler JL + Land Cruiser LC100 (local models) | DONE (local only) | 100 tests, smoke 7/7, Low FPS 34–54 (Edge), `docs/evidence/u8_*_front.jpg` |
+
+## U8 — Jeep Wrangler JL + Land Cruiser LC100 as local imported models (DONE, local only, 2026-11-22)
+
+- **Importer pipeline** (`Tools/Models/`): `fbx2glb.mjs` (assimpjs WASM, fixes backslash/DDS texture URIs), `import_glb.mjs` + per-car JSON recipe (bakes transforms into the game frame, classifies meshes by regex into material kinds, drops logos/plates/decals, keeps only the front-right wheel and measures hubs, wheelbase, track and tyre size from it, welds + meshopt-simplifies, resizes textures via `tex_tool.py`), `inspect_glb.mjs` for writing recipes.
+- **Model wheels**: `bodies.json` `model.wheels: true` makes `VehicleView` clone the model wheel onto the four simulated wheels (scaled to the sim tyre). `base` lets a body entry inherit another design.
+- **Presets** (`vehicles.json`, `localOnly: true`): Jeep JL 2-door 3.6 V6 213 kW / 353 Nm, 8-speed, 2H/4H/4L; LC100 GXR 4.7 V8 175 kW / 434 Nm, 5-speed A750F, 4H/4L. `localOnly` cars are hidden in `share` mode (zip + normal APK) and included in `npm run apk:personal`.
+- **Models**: Jeep 184k tris, 7.5 MB; LC100 219k tris, 8.5 MB (Patrol 256k). Both git-ignored in `public/local/` (see its README).
+
+| Car (Edge, Low, w3 view) | Parked FPS | Driving FPS |
+|---|---|---|
+| Jeep | 36–41 | 52–54 |
+| LC100 | 34–38 | 50–52 |
+
+Open issues:
+- The simplifier barely cuts triangles on these fragmented meshes (welding mostly shrank file size).
+- LC100 V8 sound reuses the diesel-V8 engine config; not judged by ear.
+- Jeep top speed 197 km/h in the sim (no speed governor modelled).
+- Jeep steering wheel keeps a logo baked into the interior texture (local-only file).
 
 ## U7 — sound mix, tuned exhaust (طرب), arrow steering, gauge HUD, personal APK (DONE, 2026-11-21)
 

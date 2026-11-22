@@ -43,6 +43,8 @@ export interface VehicleSpec {
   brakes: { front: number; rear: number; handbrake: number };
   steer: { maxDeg: number; speedReduce: number };
   aero: { cdA: number; liftA: number };
+  /** needs an imported model from public/local (git-ignored): hidden in the shareable builds (Vite mode "share") */
+  localOnly?: boolean;
 }
 
 export const PRESETS = presets as unknown as Record<string, VehicleSpec>;

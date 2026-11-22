@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { VehicleSim } from './vehicleSim';
 import { objMaterial } from '../gfx/objMaterial';
 import { detailedWheel, type WheelStyle } from './wheelMesh';
+import type { ModelWheel } from './modelBody';
 
 export function wheelMesh(radius: number, width: number): THREE.Group {
   const g = new THREE.Group();
@@ -88,6 +89,25 @@ export class VehicleView {
       this.wheels.push(m);
       this.group.add(m);
     }
+    // imported body model with its own wheel (modelBody.ts): swap it in once the model has loaded
+    if (bodyMesh) {
+      const apply = () => this.useModelWheel(bodyMesh.userData.modelWheel as ModelWheel);
+      if (bodyMesh.userData.modelWheel) apply();
+      else bodyMesh.userData.onModelWheel = apply;
+    }
+  }
+
+  /** replace each wheel's mesh with a clone of the model's wheel, scaled to the simulated tyre size */
+  useModelWheel(mw: ModelWheel): void {
+    this.sim.wheels.forEach((w, i) => {
+      const m = this.wheels[i];
+      m.clear();
+      const inner = mw.group.clone();
+      const k = w.radius / mw.radius;
+      inner.scale.set(w.width / mw.width, k, k);
+      if (w.left) inner.rotation.y = Math.PI;
+      m.add(inner);
+    });
   }
 
   update(): void {

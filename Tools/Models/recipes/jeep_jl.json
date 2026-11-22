@@ -1,0 +1,33 @@
+{
+  "_doc": "Recipe for Tools/Models/import_glb.mjs: Sketchfab 'Jeep Wrangler Sport S 2025 (1941 edition)' GLB the user owns (local use only). Source: metres, y up, front +z. rules = [regex on 'node/path|material', kind, options]; first match wins ([|] is the separator). kind 'drop' removes the mesh (logos, badges, decals, plate, grille cover, shadow plane, brake callipers).",
+  "rotateY": 180,
+  "wheel": "^(?!.*spare).*Bead-Lock Wheel",
+  "tyre": "[|]tyre$",
+  "interior": "Base/interior/",
+  "paintTexMax": 2048,
+  "texMax": 1024,
+  "ratio": { "paint": 0.7, "black": 0.45, "chrome": 0.35, "interior": 0.35 },
+  "rules": [
+    ["Base/Shadow|badge|Hood Decal|Bodyside Graphic|Cold-Weather Cover|License Plate|P_Cap_Texture|Map_C/Cam|Red_Texture|black_sticker|[|]alpha$|Snorkel_by_Mopar/tex|Texture_plane|calliper", "drop"],
+    ["Bead-Lock Wheel.*[|]tyre$", "rubber", { "tex": "grey" }],
+    ["Bead-Lock Wheel.*[|](main|blk_mat)$", "black", { "color": "#1a1b1c", "gloss": 0.35 }],
+    ["Bead-Lock Wheel.*[|]crom$", "alu", { "color": "#3b3d40" }],
+    ["Bead-Lock Wheel.*[|]bolts$", "chrome"],
+    ["Bead-Lock Wheel.*[|]disk$", "alu", { "color": "#6d6f72", "gloss": 0.3 }],
+    ["bodypaint_A", "paint", { "tex": "grey" }],
+    ["dhl_cavity", "paint"],
+    ["Soft_top", "black", { "color": "#141516", "gloss": 0.1 }],
+    ["[|]Back_Glass$", "glass"],
+    ["Black_Shine", "black", { "color": "#0c0c0d", "gloss": 0.7 }],
+    ["TL/.*(Red_Glass|Red_texture_plain)", "tail"],
+    ["TL/.*(Texture|White_Glass)", "lens"],
+    ["HL/Outer_glass|Fog_lamp/Glass|light_gls|light_glass|[|]gls$", "lens"],
+    ["Side_orange", "amber"],
+    ["HL/Texture", "black"],
+    ["Chrome|crome|bolts|Bulb|reflector", "chrome"],
+    ["Base/interior/interior", "interior", { "tex": true }],
+    ["Mirror/mirror", "mirror"],
+    ["Map_D/UC", "under"],
+    [".", "black", { "color": "#1c1d1f" }]
+  ]
+}

@@ -31,7 +31,9 @@ interface Design {
   /** optional imported model (public/local, git-ignored) that replaces this procedural body when present */
   model?: ModelDef;
 }
-const DESIGNS = designs as unknown as Record<string, Design>;
+const DESIGNS = designs as unknown as Record<string, Design & { base?: string }>;
+// "base": start from another design (local-only model cars reuse the Patrol shape as their hidden fallback)
+for (const [k, d] of Object.entries(DESIGNS)) if (d.base && DESIGNS[d.base]) DESIGNS[k] = { ...DESIGNS[d.base], ...d };
 const KIND_BY_LABEL: Record<string, string> = {};
 for (const [k, s] of Object.entries(PRESETS)) if (!k.startsWith('_')) KIND_BY_LABEL[s.label] = k;
 

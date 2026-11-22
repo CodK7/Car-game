@@ -37,5 +37,81 @@
     "_driftSetup": "Hajwala / drift setup (DECISIONS U5): 4H + rear locker at start (welded-diff behaviour; 2H digs in at the soft dune spawn, press 1 for 2H on asphalt), steering lock 33 -> 48 deg (angle kit) with little high-speed reduction so counter-steer stays available, rear anti-roll bar much stiffer than the front (more rear lateral load transfer = the rear lets go first), slightly stiffer rear springs, rear tyre grip x0.95 (rears pumped up / harder compound; x0.9 bled too much speed in tests/drift.test.ts), hydraulic-style handbrake 6500 Nm that locks the rears for entries.",
     "aero": {"cdA": 1.35, "liftA": 0.1},
     "_assumptions": ["cgHeight", "frontWeightFrac", "susp.*", "tyre friction values", "tyre.rearGrip", "inertias", "brakes", "steer (drift angle kit)"]
+  },
+  "jeep": {
+    "label": "Jeep Wrangler Sport S 2-door (JL, 3.6 L V6 petrol)",
+    "name": "Jeep Wrangler Sport S (JL)",
+    "name_ar": "جيب رانجلر سبورت S (JL)",
+    "localOnly": true,
+    "sources": ["Stellantis JL Wrangler 2-door spec: 3.6 Pentastar 285 hp (213 kW) @ 6400, 260 lb-ft (353 Nm) @ 4800, 850RE 8-speed auto, wheelbase 96.8 in (2459 mm), track 62.9 in (1598 mm), length 166.8 in with spare, width 73.8 in, height 73.6 in, 245/75R17 tyres, Command-Trac 2.72:1 low range", "850RE ratios 4.71/3.14/2.11/1.67/1.29/1.00/0.84/0.67, reverse 3.30", "ASSUMPTION: kerb 1950 kg (2-door Sport S auto, published range 1905-2020), final drive 3.45 (3.73 optional), no lockers (Sport S; lockers are Rubicon)"],
+    "engineLayout": "V6",
+    "mass": 1950,
+    "cgHeight": 0.74,
+    "frontWeightFrac": 0.52,
+    "wheelbase": 2.459,
+    "trackF": 1.598,
+    "trackR": 1.598,
+    "body": {"length": 4.334, "width": 1.894, "height": 1.841, "groundClearance": 0.25, "overhangF": 0.68},
+    "inertiaScale": [1.0, 1.0, 1.0],
+    "tyre": {"radius": 0.4, "width": 0.245, "mu_hard": 1.0, "mu_sand": 0.62, "kappaPeak": 0.11, "alphaPeakDeg": 7.5, "nominalPsi": 37, "shapeHard": 1.35, "shapeSand": 1.08, "sidewall_m": 0.184, "inertia": 3.2},
+    "susp": {
+      "front": {"travel": 0.22, "spring": 52000, "bump": 4000, "rebound": 6600, "antiRoll": 16000, "bumpStop": 480000},
+      "rear": {"travel": 0.26, "spring": 46000, "bump": 3800, "rebound": 6200, "antiRoll": 14000, "bumpStop": 480000}
+    },
+    "engine": {
+      "idleRpm": 650,
+      "limiterRpm": 6600,
+      "redlineRpm": 6400,
+      "inertia": 0.18,
+      "frictionNm": 20,
+      "engineBrakeNm": 60,
+      "torqueCurve": [[600, 210], [1000, 270], [2000, 310], [3000, 330], [4000, 345], [4800, 353], [5600, 340], [6400, 318], [6700, 290], [7000, 220]],
+      "turbo": null,
+      "thermal": {"ambientC": 38, "normalC": 90, "heatPerSecFull": 0.6, "coolPerSec": 0.022, "derateStartC": 105, "derateFullC": 125, "derateMax": 0.35}
+    },
+    "gearbox": {"ratios": [4.714, 3.143, 2.106, 1.667, 1.285, 1.0, 0.839, 0.667], "reverse": 3.295, "final": 3.45, "lowRange": 2.72, "shiftTime": 0.25, "autoUpRpm": [2100, 6200], "autoDownRpm": [1100, 3200], "clutchTorque": 800, "stallRpm": 2300, "converterTR": 1.9},
+    "driveline": {"efficiency": 0.87, "rearLocker": false, "frontLocker": false, "modes": ["2H", "4H", "4L"], "start": {"mode": "4H"}},
+    "brakes": {"front": 3500, "rear": 2400, "handbrake": 2400},
+    "steer": {"maxDeg": 36, "speedReduce": 0.5},
+    "aero": {"cdA": 1.32, "liftA": 0.1},
+    "_assumptions": ["mass", "cgHeight", "frontWeightFrac", "susp.*", "tyre friction values", "inertias", "brakes", "final drive", "torque curve shape between the rated points", "aero (Cd 0.454 x 2.9 m2)"]
+  },
+  "lc100": {
+    "label": "Toyota Land Cruiser 100 GXR 2006 (4.7 L V8 petrol)",
+    "name": "Land Cruiser GXR 2006 (LC100)",
+    "name_ar": "لاندكروزر GXR 2006 (ستيشن 100)",
+    "localOnly": true,
+    "sources": ["auto-data.net Land Cruiser 100 4.7 V8 (235 hp): 175 kW @ 4800, 434 Nm @ 3400, 5-speed auto, kerb 2450-2560 kg", "Toyota LC100 spec: wheelbase 2850 mm, length 4890 mm, width 1940 mm, height 1890 mm, full-time 4WD with centre diff lock, low range 2.488", "A750F ratios 3.52/2.04/1.40/1.00/0.72, reverse 3.22, final 3.909", "ASSUMPTION: the imported model wears ~35-inch tyres on wide-offset wheels, so tyre radius 0.44 m and track 1.74 m follow the model instead of the stock 275/70R16 and 1620 mm"],
+    "engineLayout": "V8",
+    "mass": 2480,
+    "cgHeight": 0.86,
+    "frontWeightFrac": 0.54,
+    "wheelbase": 2.85,
+    "trackF": 1.74,
+    "trackR": 1.74,
+    "body": {"length": 4.89, "width": 1.94, "height": 1.89, "groundClearance": 0.26, "overhangF": 0.97},
+    "inertiaScale": [1.0, 1.0, 1.0],
+    "tyre": {"radius": 0.44, "width": 0.285, "mu_hard": 1.0, "mu_sand": 0.64, "kappaPeak": 0.11, "alphaPeakDeg": 7.5, "nominalPsi": 30, "shapeHard": 1.35, "shapeSand": 1.08, "sidewall_m": 0.237, "inertia": 4.2},
+    "susp": {
+      "front": {"travel": 0.2, "spring": 72000, "bump": 5000, "rebound": 8000, "antiRoll": 26000, "bumpStop": 560000},
+      "rear": {"travel": 0.27, "spring": 60000, "bump": 4600, "rebound": 7400, "antiRoll": 16000, "bumpStop": 560000}
+    },
+    "engine": {
+      "idleRpm": 700,
+      "limiterRpm": 5600,
+      "redlineRpm": 5400,
+      "inertia": 0.24,
+      "frictionNm": 24,
+      "engineBrakeNm": 80,
+      "torqueCurve": [[600, 250], [1000, 330], [2000, 400], [3000, 428], [3400, 434], [4000, 420], [4800, 348], [5400, 300], [5800, 230]],
+      "turbo": null,
+      "thermal": {"ambientC": 38, "normalC": 90, "heatPerSecFull": 0.62, "coolPerSec": 0.02, "derateStartC": 105, "derateFullC": 125, "derateMax": 0.35}
+    },
+    "gearbox": {"ratios": [3.52, 2.042, 1.4, 1.0, 0.716], "reverse": 3.224, "final": 3.909, "lowRange": 2.488, "shiftTime": 0.35, "autoUpRpm": [2000, 5100], "autoDownRpm": [1100, 2800], "clutchTorque": 900, "stallRpm": 2200, "converterTR": 1.9},
+    "driveline": {"efficiency": 0.86, "rearLocker": false, "frontLocker": false, "modes": ["4H", "4L"], "start": {"mode": "4H"}},
+    "brakes": {"front": 4000, "rear": 2700, "handbrake": 2600},
+    "steer": {"maxDeg": 35, "speedReduce": 0.5},
+    "aero": {"cdA": 1.24, "liftA": 0.1},
+    "_assumptions": ["cgHeight", "frontWeightFrac", "susp.*", "tyre friction values", "tyre size + track (match the model)", "inertias", "brakes", "torque curve shape between the rated points", "GCC GXR tune = 235 hp (non-VVT-i 2UZ-FE)"]
   }
 }

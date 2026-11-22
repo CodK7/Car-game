@@ -211,6 +211,14 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 - **U7.3 "Arrows instead of gear" read as arrow steering buttons replacing the round stick** (the stick looks like a gear knob). The stick stays as a setting.
 - **U7.4 Personal APK with the third-party model.** U2.1 kept the model local only. The user asked for the Nissan body in every case, so an opt-in build (`npm run apk:personal`) packs it for the user's own phone. The default APK and the zip still never contain it, and the personal APK must not be shared.
 
+## U8 — Jeep + Land Cruiser local models (2026-11-22)
+
+- **U8.1 Local only, like the Patrol model.** Both models are third-party (user-owned), so they live in git-ignored `public/local/` and their presets carry `localOnly: true`: hidden in the share zip and the normal APK, packed only by `npm run apk:personal`.
+- **U8.2 Generic importer instead of per-car code.** One Node importer + JSON recipe per car, so more cars need only a recipe.
+- **U8.3 ASSUMPTIONs:** Jeep mass 1950 kg and final drive 3.45; LC100 track 1.74 m and tyre radius 0.44 m follow the model rather than a spec sheet; LC100 engine uses the GCC 4.7 non-VVT-i figures (175 kW / 434 Nm).
+- **U8.4 Evidence kept as small JPGs** (`docs/evidence/u8_*_front.jpg`) so the public repo carries little of the third-party look.
+- **U8.5 New devDeps**: `@gltf-transform/core|functions|extensions@4`, `assimpjs` (build tools only, not shipped).
+
 ## Autonomous decisions (overnight run, no user available)
 
 1. Tool versions: Three.js 0.170, Vite 8, TypeScript 7, Vitest 5 (installed today's stable versions).

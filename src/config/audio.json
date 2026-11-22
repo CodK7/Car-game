@@ -58,7 +58,9 @@
   },
   "turbo": { "whineHzMin": 2400, "whineHzMax": 7800, "whineGain": 0.05, "hissGain": 0.04, "flutterHz": 21, "flutterGain": 0.18, "flutterTime": 0.55 },
   "vehicles": {
-    "patrol": { "engine": "I6", "flutter": 1.0, "whineLow4L": 0.05, "tuned": 1.0 }
+    "patrol": { "engine": "I6", "flutter": 1.0, "whineLow4L": 0.05, "tuned": 1.0 },
+    "jeep": { "engine": "V6", "flutter": 0, "whineLow4L": 0.05, "tuned": 1.0 },
+    "lc100": { "engine": "V8", "flutter": 0, "whineLow4L": 0.04, "tuned": 1.0 }
   },
   "surface": {
     "scrubGain": 0.16, "scrubHzLoose": 700, "scrubHzHard": 2200, "scrubPsiRef": 32,

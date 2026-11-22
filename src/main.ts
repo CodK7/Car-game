@@ -18,7 +18,7 @@ const canvas = document.getElementById('view') as HTMLCanvasElement;
 const skip = P.raw.has('play') || (typeof navigator !== 'undefined' && navigator.webdriver === true);
 
 let chosen = P.veh && PRESETS[P.veh] ? P.veh : loadSave().vehicle;
-if (!PRESETS[chosen]) chosen = 'patrol';
+if (!VEHICLES.includes(chosen)) chosen = VEHICLES[0];
 let stage = '';
 let app: App | null = null;
 let ready = false;
