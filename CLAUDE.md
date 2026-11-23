@@ -45,4 +45,5 @@ A realistic open-world dune-bashing ("تطعيس") game set in Ramlat Al Wahiba 
 - Every system is data-driven (JSON in `src/config`), tunable from the `?debug` panel / URL params, and covered by a Vitest test or a measure script.
 - Uncertain real-world figures: mark `// ASSUMPTION:` and list them in `docs/DECISIONS.md`. Never claim success without evidence; write "unverified".
 - Keep `npm run build` and `npm test` green at the end of every change. Commit after each phase.
+- After every task or change, rebuild both APKs (`npm run apk` and `npm run apk:personal`) so `release/` always matches the code (user request, 2026-11-23).
 - Language: code and comments in English. Talk to the user in Arabic (Gulf-friendly), technical terms in English, short replies.
