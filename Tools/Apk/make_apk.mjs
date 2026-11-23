@@ -56,7 +56,7 @@ else execFileSync('./gradlew', args, { cwd: android, stdio: 'inherit', env });
 const apk = path.join(android, 'app/build/outputs/apk/debug/app-debug.apk');
 copyFileSync(apk, out);
 console.log(`APK ${path.relative(root, out)}  ${(statSync(out).size / 1e6).toFixed(1)} MB`);
-if (personal) console.log('Personal APK: contains the third-party car models from public/local (Patrol, Jeep, LC100, LC76). Install it on your own phone only, do not share it.');
+if (personal) console.log(`Personal APK: contains the third-party car models from public/local (${readdirSync('public/local').filter((f) => f.endsWith('.glb')).join(', ')}). Install it on your own phone only, do not share it.`);
 
 function findSdk() {
   const c = [
