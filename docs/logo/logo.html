@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wahiba Sands Logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0a12;
+    --card: #171016;
+    --line: rgba(243, 205, 131, 0.14);
+    --ink: #f3e2c0;
+    --muted: #b58a63;
+    --gold: #f3cd83;
+    --sand: #efe0c4;
+  }
+  * { box-sizing: border-box; }
+  svg { direction: ltr; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(60% 45% at 50% 18%, rgba(238, 122, 53, 0.22), transparent 70%),
+      radial-gradient(40% 30% at 85% 90%, rgba(156, 51, 41, 0.18), transparent 70%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .7  0 0 0 .05 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+    color: var(--ink);
+    font-family: 'Reem Kufi', system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brandline { font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; letter-spacing: .28em; font-size: 13px; color: var(--muted); }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; margin-top: 18px; }
+  .hero .logo svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .55)); }
+  .hero h1 { font-size: clamp(28px, 4vw, 44px); margin: 0 0 10px; color: var(--gold); font-weight: 700; }
+  .hero p { margin: 0 0 14px; color: #d9c3a0; }
+  .hero ul { margin: 0; padding: 0 18px 0 0; color: #d9c3a0; }
+  .hero li { margin: 6px 0; }
+  .hero li b { color: var(--gold); font-weight: 700; }
+  h2 { font-size: 22px; color: var(--gold); margin: 64px 0 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card .stage { border-radius: 12px; display: grid; place-items: center; padding: 18px; min-height: 220px; background: #0c070d; }
+  .card .stage.light { background: var(--sand); }
+  .card .stage svg { width: 100%; height: auto; max-height: 420px; display: block; }
+  .card .meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .card .meta span { font-size: 15px; color: #e6cfa8; }
+  button.dl {
+    font: 700 12px 'Big Shoulders Display', sans-serif; letter-spacing: .18em;
+    color: #1a0c10; background: linear-gradient(180deg, #fbe3a4, #d39a48); border: 0; border-radius: 999px;
+    padding: 8px 14px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  button.dl:hover { filter: brightness(1.08); }
+  .icons { display: flex; align-items: flex-end; justify-content: center; gap: 22px; flex-wrap: wrap; }
+  .icons svg { display: block; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .5)); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .sw { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
+  .sw i { display: block; height: 64px; }
+  .sw div { padding: 8px 10px; font: 600 12px/1.4 'Big Shoulders Display', sans-serif; letter-spacing: .08em; color: #e6cfa8; direction: ltr; text-align: left; }
+  .type { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  .type .card .big-ar { font: 700 64px/1.2 'Reem Kufi', sans-serif; color: var(--gold); }
+  .type .card .big-la { font: 900 52px/1 'Big Shoulders Display', sans-serif; letter-spacing: .16em; color: var(--ink); direction: ltr; }
+  .type .card small { color: var(--muted); }
+  footer { margin-top: 60px; color: var(--muted); font-size: 13px; text-align: center; }
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero .logo { max-width: 460px; margin: 0 auto; width: 100%; }
+  }
+  /* motion */
+  .pulse { animation: pulse 6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+  .tw { animation: tw 4s ease-in-out infinite; }
+  .sp { animation: puff 2.6s ease-in-out infinite alternate; transform-box: fill-box; }
+  .cl { animation: drift 7s ease-in-out infinite alternate; transform-box: fill-box; }
+  @keyframes pulse { 0%, 100% { opacity: .82; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
+  @keyframes tw { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  @keyframes puff { from { transform: translate(0, 0); } to { transform: translate(-5px, -3px); opacity: .25; } }
+  @keyframes drift { from { transform: translate(0, 0); } to { transform: translate(-14px, -6px); } }
+  @media (prefers-reduced-motion: reduce) { .pulse, .tw, .sp, .cl { animation: none; } }
+</style>
+</head>
+<body dir="rtl">
+<div class="wrap">
+  <header class="top">
+    <div class="brandline">WAHIBA SANDS · LOGO SYSTEM</div>
+    <div class="brandline">RAMLAT AL WAHIBA · OMAN</div>
+  </header>
+
+  <section class="hero">
+    <div class="logo" id="hero"></div>
+    <div>
+      <h1>تطعيس رمال الشرقية</h1>
+      <p>شعار على شكل وسام رالي: إطار ذهبي، والشمس نازلة ورا الكثبان، وفوق الطعس سيارة 4x4 ترش الرمل.</p>
+      <ul>
+        <li><b>الإضاءة:</b> الشمس ورا المشهد، فالكثبان والسيارة ظل غامق بحواف ذهبية تلمع.</li>
+        <li><b>الكثبان:</b> طعوس طولية مثل رمال آل وهيبة، وفيها حافة حادة ووجه انزلاق.</li>
+        <li><b>السيارة:</b> تصميم أصلي (رف، لايت بار، سنوركل، صدام حماية، سبير ورا)، ما فيها شعار أي شركة.</li>
+        <li><b>الهوية:</b> النجمة الثمانية العُمانية، وخط Reem Kufi العربي مع Big Shoulders للإنجليزي.</li>
+      </ul>
+    </div>
+  </section>
+
+  <h2>النسخ</h2>
+  <div class="grid">
+    <div class="card wide"><div class="stage" id="horiz"></div><div class="meta"><span>أفقي (للهيدر والبانرات)</span><button class="dl" data-for="horiz">DOWNLOAD SVG</button></div></div>
+    <div class="card"><div class="stage" id="icons"></div><div class="meta"><span>أيقونة التطبيق: 192 / 96 / 48</span><button class="dl" data-for="icons">DOWNLOAD SVG</button></div></div>
+    <div class="card"><div class="stage light" id="light"></div><div class="meta"><span>على خلفية فاتحة</span><button class="dl" data-for="light">DOWNLOAD SVG</button></div></div>
+    <div class="card"><div class="stage" id="duo"></div><div class="meta"><span>لونين (Duotone)</span><button class="dl" data-for="duo">DOWNLOAD SVG</button></div></div>
+    <div class="card"><div class="stage" id="badge"></div><div class="meta"><span>الوسام بروحه</span><button class="dl" data-for="badge">DOWNLOAD SVG</button></div></div>
+  </div>
+
+  <h2>الألوان</h2>
+  <div class="swatches" id="swatches"></div>
+
+  <h2>الخطوط</h2>
+  <div class="type">
+    <div class="card"><div class="big-ar">تطعيس</div><small>Reem Kufi 700: الاسم العربي، بدون تباعد بين الحروف</small></div>
+    <div class="card"><div class="big-la">WAHIBA SANDS</div><small>Big Shoulders Display 900: تباعد واسع</small></div>
+  </div>
+
+  <footer>كل الرسم SVG متجه ومرسوم يدوياً. ما فيه صور ولا شعارات سيارات حقيقية.</footer>
+</div>
+
+<script>
+// ---------- helpers ----------
+function rng(seed) { // mulberry32
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const f = (n) => +n.toFixed(1);
+function octa(cx, cy, r) { // 8-point star (khatim)
+  let d = '';
+  for (let k = 0; k < 16; k++) {
+    const a = (k * Math.PI) / 8 - Math.PI / 2, rr = k % 2 ? r * 0.765 : r;
+    d += (k ? 'L' : 'M') + f(cx + Math.cos(a) * rr) + ',' + f(cy + Math.sin(a) * rr);
+  }
+  return d + 'Z';
+}
+function mix(a, b, t) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// ---------- paths ----------
+const FAR = 'M80,612 C180,592 250,562 320,550 C362,566 402,586 452,594 C510,572 566,550 626,542 C668,560 708,580 748,586 C792,572 842,560 920,578';
+const MID = 'M80,668 C170,650 258,614 342,602 C384,626 424,650 472,662 C542,642 612,618 684,614 C724,636 764,656 806,662 C846,652 884,648 920,652';
+const CREST = 'M80,830 C220,800 360,740 470,700 C560,668 660,628 740,600';
+const FRONT = CREST + ' C770,615 800,670 826,740 C850,800 885,825 920,835';
+// generic boxy 4x4, facing right, ground at y = 0, wheels at x = 60 and 240 (windows cut out with evenodd)
+const CAR = 'M0,-46 L3,-104 Q5,-116 16,-118 L30,-150 Q33,-157 42,-157 L170,-157 Q178,-157 182,-151 L214,-112 L283,-104 Q297,-102 299,-88 L302,-54 Q302,-44 292,-44 L284,-44 A44,44 0 0 0 196,-44 L104,-44 A44,44 0 0 0 16,-44 L8,-44 Q0,-44 0,-46Z';
+const WIN = 'M46,-148 L104,-148 L104,-122 L36,-122Z M112,-148 L168,-148 L196,-122 L112,-122Z';
+
+// ---------- the scene (sky, sun, dunes, car, spray) in a 1000 x 1000 box ----------
+function scene(p, seed) {
+  const r = rng(seed);
+  let stars = '';
+  for (let i = 0; i < 26; i++) {
+    stars += `<circle class="tw" style="animation-delay:${f(-r() * 4)}s" cx="${f(150 + r() * 700)}" cy="${f(130 + r() * 280)}" r="${f(0.7 + r() * 1.5)}" fill="#fff3d6" opacity="${f(0.35 + r() * 0.6)}"/>`;
+  }
+  // sand spray from the rear wheel, thrown back and up
+  const ox = 466, oy = 688;
+  let clouds = '', dots = '';
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI + 0.25 + r() * 0.6, d = 60 + r() * 190;
+    clouds += `<circle class="cl" style="animation-delay:${f(-r() * 7)}s" cx="${f(ox + Math.cos(a) * d)}" cy="${f(oy + Math.sin(a) * d + 0.0016 * d * d)}" r="${f(18 + r() * 34)}" fill="#e9a868" opacity="${f(0.16 + r() * 0.16)}" filter="url(#${p}blur)"/>`;
+  }
+  for (let i = 0; i < 190; i++) {
+    const t = r(), s = r();
+    const a = Math.PI + 0.05 + s * 0.95, d = 12 + 250 * Math.pow(t, 0.8);
+    const x = ox + Math.cos(a) * d, y = oy + Math.sin(a) * d + 0.0022 * d * d;
+    const rad = 0.8 + r() * 2.2 + t * 3.4 * r();
+    const op = (1 - t) * 0.85 + 0.08;
+    dots += `<circle class="sp" style="animation-delay:${f(-r() * 2.6)}s" cx="${f(x)}" cy="${f(y)}" r="${f(rad)}" fill="${mix('#ffe1a3', '#e0874a', t)}" opacity="${f(op)}"/>`;
+  }
+  let ripples = '';
+  [[26, 0.16], [52, 0.12], [84, 0.09], [122, 0.06], [166, 0.04]].forEach(([dy, o]) => {
+    ripples += `<path d="${CREST}" transform="translate(0,${dy})" fill="none" stroke="#ffb35c" stroke-width="1.6" opacity="${o}"/>`;
+  });
+  return `
+  <defs>
+    <linearGradient id="${p}sky" x1="0" y1="100" x2="0" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#140a29"/><stop offset=".36" stop-color="#3b1844"/><stop offset=".6" stop-color="#9c3329"/><stop offset=".76" stop-color="#ee7a35"/><stop offset=".9" stop-color="#ffc76c"/>
+    </linearGradient>
+    <radialGradient id="${p}sun" cx="520" cy="560" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#ffe2a0"/><stop offset=".85" stop-color="#ffb15a"/><stop offset="1" stop-color="#ff8f3e"/>
+    </radialGradient>
+    <radialGradient id="${p}glow" cx="520" cy="560" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb35a" stop-opacity=".75"/><stop offset=".45" stop-color="#ff7a3a" stop-opacity=".28"/><stop offset="1" stop-color="#ff5a2a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="${p}far" x1="0" y1="530" x2="0" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d4724f"/><stop offset="1" stop-color="#a54a36"/></linearGradient>
+    <linearGradient id="${p}mid" x1="0" y1="600" x2="0" y2="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8a3628"/><stop offset="1" stop-color="#4a1719"/></linearGradient>
+    <linearGradient id="${p}near" x1="0" y1="600" x2="0" y2="940" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#34121a"/><stop offset="1" stop-color="#0e050a"/></linearGradient>
+    <linearGradient id="${p}rim" x1="0" y1="-178" x2="0" y2="-40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9a45" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a45" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="${p}beam" x1="300" y1="0" x2="560" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff0c4" stop-opacity=".32"/><stop offset="1" stop-color="#fff0c4" stop-opacity="0"/></linearGradient>
+    <clipPath id="${p}sunclip"><circle cx="520" cy="560" r="150"/></clipPath>
+    <filter id="${p}blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="${p}glowf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <rect x="60" y="60" width="880" height="900" fill="url(#${p}sky)"/>
+  ${stars}
+  <circle class="pulse" cx="520" cy="560" r="340" fill="url(#${p}glow)"/>
+  <circle cx="520" cy="560" r="150" fill="url(#${p}sun)"/>
+  <g clip-path="url(#${p}sunclip)" fill="#c0482f" opacity=".22"><rect x="360" y="578" width="320" height="4"/><rect x="360" y="592" width="320" height="7"/><rect x="360" y="610" width="320" height="10"/></g>
+  <path d="${FAR} L920,960 L80,960Z" fill="url(#${p}far)" opacity=".95"/>
+  <path d="${FAR}" fill="none" stroke="#ffc58a" stroke-width="2" opacity=".75"/>
+  <path d="${MID} L920,960 L80,960Z" fill="url(#${p}mid)"/>
+  <path d="${MID}" fill="none" stroke="#ffa862" stroke-width="2.4" opacity=".85"/>
+  <path d="${FRONT} L920,960 L80,960Z" fill="url(#${p}near)"/>
+  <path d="M740,600 C770,615 800,670 826,740 C850,800 885,825 920,835 L920,960 L800,960 C780,820 760,700 740,600Z" fill="#5a2124" opacity=".35"/>
+  ${ripples}
+  <path d="${CREST}" fill="none" stroke="#ffb85e" stroke-width="9" opacity=".25" filter="url(#${p}glowf)"/>
+  <path d="${CREST}" fill="none" stroke="#ffc46e" stroke-width="3"/>
+  ${clouds}
+  <g transform="translate(440,711) rotate(-20) scale(.78)">
+    <path d="M298,-94 L560,-170 L560,-20Z" fill="url(#${p}beam)"/>
+    <circle cx="-8" cy="-82" r="24" fill="#140810"/>
+    <path d="${CAR} ${WIN}" fill="#140810" fill-rule="evenodd"/>
+    <rect x="34" y="-171" width="148" height="7" rx="2" fill="#140810"/>
+    <rect x="50" y="-165" width="5" height="9" fill="#140810"/><rect x="158" y="-165" width="5" height="9" fill="#140810"/>
+    <rect x="118" y="-181" width="52" height="9" rx="2" fill="#140810"/>
+    <path d="M207,-118 L201,-170 Q200,-178 209,-178 L222,-178" stroke="#140810" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M296,-98 L314,-98 L316,-52 L300,-52" stroke="#140810" stroke-width="7" fill="none" stroke-linejoin="round"/>
+    <circle cx="60" cy="-34" r="36" fill="#140810"/><circle cx="240" cy="-34" r="36" fill="#140810"/>
+    <path d="${CAR} ${WIN}" fill="none" stroke="url(#${p}rim)" stroke-width="4"/>
+    <path d="M36,-171 L180,-171 M120,-181 L168,-181" stroke="url(#${p}rim)" stroke-width="3"/>
+    <circle cx="-8" cy="-82" r="24" fill="none" stroke="url(#${p}rim)" stroke-width="3"/>
+    <circle cx="60" cy="-34" r="36" fill="none" stroke="url(#${p}rim)" stroke-width="3"/>
+    <circle cx="240" cy="-34" r="36" fill="none" stroke="url(#${p}rim)" stroke-width="3"/>
+    <circle cx="60" cy="-34" r="9" fill="none" stroke="#ffb35c" stroke-width="2" opacity=".55"/>
+    <circle cx="240" cy="-34" r="9" fill="none" stroke="#ffb35c" stroke-width="2" opacity=".55"/>
+    <circle cx="297" cy="-92" r="5" fill="#fff4d0"/>
+    <rect x="122" y="-179" width="44" height="4" rx="2" fill="#fff4d0" opacity=".85"/>
+  </g>
+  ${dots}`;
+}
+
+// ---------- the round emblem ----------
+function emblem(p, seed) {
+  return `
+  <defs>
+    <linearGradient id="${p}metal" x1="0" y1="96" x2="0" y2="904" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fbe3a4"/><stop offset=".25" stop-color="#c9893a"/><stop offset=".5" stop-color="#f6d488"/><stop offset=".75" stop-color="#9a5522"/><stop offset="1" stop-color="#e9b864"/>
+    </linearGradient>
+    <radialGradient id="${p}vig" cx="500" cy="470" r="380" gradientUnits="userSpaceOnUse"><stop offset=".7" stop-color="#0a0408" stop-opacity="0"/><stop offset="1" stop-color="#0a0408" stop-opacity=".55"/></radialGradient>
+    <clipPath id="${p}clip"><circle cx="500" cy="500" r="362"/></clipPath>
+    <path id="${p}top" d="M119,500 A381,381 0 0 1 881,500"/>
+    <path id="${p}bot" d="M119,500 A381,381 0 0 0 881,500"/>
+  </defs>
+  <circle cx="500" cy="500" r="404" fill="url(#${p}metal)"/>
+  <circle cx="500" cy="500" r="397" fill="#160a10"/>
+  <circle cx="500" cy="500" r="368" fill="url(#${p}metal)"/>
+  <g clip-path="url(#${p}clip)">${scene(p, seed)}<circle cx="500" cy="500" r="362" fill="url(#${p}vig)"/></g>
+  <text font-family="'Big Shoulders Display', sans-serif" font-weight="800" font-size="36" letter-spacing="10" fill="url(#${p}metal)" dominant-baseline="middle"><textPath href="#${p}top" startOffset="50%" text-anchor="middle">RAMLAT AL WAHIBA</textPath></text>
+  <text font-family="'Reem Kufi', sans-serif" font-weight="700" font-size="34" fill="url(#${p}metal)" dominant-baseline="middle"><textPath href="#${p}bot" startOffset="50%" text-anchor="middle">رمال آل وهيبة • سلطنة عُمان</textPath></text>
+  <path d="${octa(119, 500, 13)}" fill="url(#${p}metal)"/>
+  <path d="${octa(881, 500, 13)}" fill="url(#${p}metal)"/>`;
+}
+
+// ---------- the wordmark block ----------
+function tread(cx, y, w, fill) {
+  let d = '';
+  for (let x = 40; x < w / 2; x += 26) {
+    d += `M${cx - x - 14},${y - 9} l14,0 l8,9 l-8,9 l-14,0 l8,-9Z`; // left side: chevrons point to the centre
+    d += `M${cx + x + 14},${y - 9} l-14,0 l-8,9 l8,9 l14,0 l-8,-9Z`;
+  }
+  return `<path d="${d}" fill="${fill}" opacity=".85"/><path d="${octa(cx, y, 15)}" fill="${fill}"/>`;
+}
+function wordmark(p, theme, cx, y) {
+  const dark = theme === 'light';
+  const g = dark ? ['#e38a3a', '#b34f1f', '#6e2513'] : ['#ffe9ad', '#f5a742', '#c4561f'];
+  const ink = dark ? '#2a1214' : '#f3e2c0', sub = dark ? '#8a4a22' : '#d59a5c', tr = dark ? '#8a4a22' : '#e0a95c';
+  return `
+  <defs>
+    <linearGradient id="${p}wm" x1="0" y1="${y - 190}" x2="0" y2="${y + 20}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${g[0]}"/><stop offset=".55" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[2]}"/></linearGradient>
+    <filter id="${p}ws" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity="${dark ? 0.18 : 0.55}"/></filter>
+  </defs>
+  <text x="${cx}" y="${y}" text-anchor="middle" font-family="'Reem Kufi', sans-serif" font-weight="700" font-size="250" fill="url(#${p}wm)" filter="url(#${p}ws)">تطعيس</text>
+  ${tread(cx, y + 62, 520, tr)}
+  <text x="${cx + 11}" y="${y + 160}" text-anchor="middle" font-family="'Big Shoulders Display', sans-serif" font-weight="900" font-size="98" letter-spacing="22" fill="${ink}">WAHIBA SANDS</text>
+  <text x="${cx + 5}" y="${y + 214}" text-anchor="middle" font-family="'Big Shoulders Display', sans-serif" font-weight="700" font-size="32" letter-spacing="10" fill="${sub}">OFF-ROAD · DUNE BASHING</text>`;
+}
+
+// ---------- variants ----------
+const SVG = (vb, body, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" ${extra}>${body}</svg>`;
+
+function primary(p, theme = 'dark', seed = 7) {
+  return SVG('0 0 1000 1440', `<g>${emblem(p, seed)}</g><g>${wordmark(p + 'w', theme, 500, 1150)}</g>`, `role="img" aria-label="تطعيس، Wahiba Sands Off-Road"`);
+}
+function horizontal(p) {
+  return SVG('0 0 2000 760', `<g transform="translate(20,20) scale(.72)">${emblem(p, 7)}</g><g>${wordmark(p + 'w', 'dark', 1380, 360)}</g>`);
+}
+function icon(p, size) {
+  return SVG('0 0 1000 1000', `
+    <defs><clipPath id="${p}r"><rect width="1000" height="1000" rx="225"/></clipPath>
+    <linearGradient id="${p}edge" x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient></defs>
+    <g clip-path="url(#${p}r)"><g transform="translate(500,520) scale(1.4) translate(-540,-590)">${scene(p, 11)}</g></g>
+    <rect x="3" y="3" width="994" height="994" rx="222" fill="none" stroke="url(#${p}edge)" stroke-width="6"/>`, `width="${size}" height="${size}" style="width:${size}px;height:${size}px;max-width:100%"`);
+}
+function duotone(p) {
+  return SVG('0 0 1000 1440', `
+    <defs><filter id="${p}duo" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".33 .5 .17 0 0  .33 .5 .17 0 0  .33 .5 .17 0 0  0 0 0 1 0"/>
+      <feComponentTransfer><feFuncR type="table" tableValues="0.09 0.36 0.95"/><feFuncG type="table" tableValues="0.04 0.13 0.84"/><feFuncB type="table" tableValues="0.06 0.10 0.66"/></feComponentTransfer>
+    </filter></defs>
+    <g filter="url(#${p}duo)"><g>${emblem(p, 7)}</g><g>${wordmark(p + 'w', 'dark', 500, 1150)}</g></g>`);
+}
+
+document.getElementById('hero').innerHTML = primary('h');
+document.getElementById('horiz').innerHTML = horizontal('z');
+document.getElementById('icons').innerHTML = `<div class="icons">${icon('i1', 192)}${icon('i2', 96)}${icon('i3', 48)}</div>`;
+document.getElementById('light').innerHTML = primary('l', 'light', 7);
+document.getElementById('duo').innerHTML = duotone('d');
+document.getElementById('badge').innerHTML = SVG('80 80 840 840', emblem('b', 7));
+
+// palette
+const PAL = [
+  ['Night sky', '#140a29'], ['Dusk violet', '#3b1844'], ['Ember', '#9c3329'], ['Sunset', '#ee7a35'], ['Horizon gold', '#ffc76c'],
+  ['Sun core', '#fffaf0'], ['Far dune', '#d4724f'], ['Mid dune', '#8a3628'], ['Silhouette', '#140810'], ['Rim light', '#ffd27a'],
+  ['Gold metal', '#c9893a'], ['Ink', '#f3e2c0'],
+];
+document.getElementById('swatches').innerHTML = PAL.map(([n, h]) => `<div class="sw"><i style="background:${h}"></i><div>${n}<br>${h.toUpperCase()}</div></div>`).join('');
+
+// downloads
+document.querySelectorAll('button.dl').forEach((b) => b.addEventListener('click', () => {
+  const svg = document.getElementById(b.dataset.for).querySelector('svg');
+  const src = '<?xml version="1.0" encoding="UTF-8"?>\n' + svg.outerHTML;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+  a.download = `wahiba_logo_${b.dataset.for}.svg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}));
+</script>
+</body>
+</html>
