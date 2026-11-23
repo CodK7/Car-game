@@ -9,6 +9,8 @@ only: everything in this folder except this README is ignored by git and must no
 | `jeep_jl.glb` | `bodies.json` → `jeep.model` | `Tools/Models/import_glb.mjs` + `recipes/jeep_jl.json` from the Sketchfab GLB "Jeep Wrangler Sport S 2025 (1941 edition)" (user-owned) |
 | `lc100.glb` | `bodies.json` → `lc100.model` | `Tools/Models/fbx2glb.mjs` then `import_glb.mjs` + `recipes/lc100.json` from the FBX "Toyota Land Cruiser 2006" (user-owned) |
 | `lc76.glb` | `bodies.json` → `lc76.model` | `import_glb.mjs` + `recipes/lc76.json` from the GLB "Toyota Land Cruiser 2016 (76)" in `Assets/cars/lc76_2016` (user-owned) |
+| `lc200.glb` | `bodies.json` → `lc200.model` | `import_glb.mjs` + `recipes/lc200.json` from `Assets/cars/lc200_2017` (user-owned) |
+| `gmc_typhoon.glb` | `bodies.json` → `gmc.model` | `import_glb.mjs` + `recipes/gmc_typhoon.json` from `Assets/cars/gmc_typhoon_1992/source` (user-owned) |
 
 If a file is missing the game silently uses the procedural body.
 
@@ -25,6 +27,8 @@ node Tools/Models/import_glb.mjs Tools/Models/recipes/jeep_jl.json <jeep>/Jeep_W
 node Tools/Models/fbx2glb.mjs "<lc>/Toyota Land Cruiser  2006.fbx" <work>/lc_raw.glb
 node Tools/Models/import_glb.mjs Tools/Models/recipes/lc100.json <work>/lc_raw.glb public/local/lc100.glb
 node Tools/Models/import_glb.mjs Tools/Models/recipes/lc76.json Assets/cars/lc76_2016/toyota_land_cruiser_2016__76.glb public/local/lc76.glb
+node Tools/Models/import_glb.mjs Tools/Models/recipes/lc200.json Assets/cars/lc200_2017/toyota_land_cruiser_j200_2017.glb public/local/lc200.glb
+node Tools/Models/import_glb.mjs Tools/Models/recipes/gmc_typhoon.json Assets/cars/gmc_typhoon_1992/source/GMC_Typhoon_1992_FH6_Sketchfab.glb public/local/gmc_typhoon.glb
 ```
 
 `node Tools/Models/inspect_glb.mjs <file.glb> [filter]` lists meshes and materials when writing a recipe.

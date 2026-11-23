@@ -1,0 +1,26 @@
+{
+  "_doc": "Recipe for Tools/Models/import_glb.mjs: 'GMC Typhoon 1992' GLB the user owns (Assets/cars/gmc_typhoon_1992, local use only; game-rip with ~500 meshes). Source: metres, y up, front +z, left +x. Hidden engine bay, trunk liners, brakes, suspension arms, seat belts, badges and screws are dropped. [|] is the path|material separator.",
+  "rotateY": 180,
+  "wheel": "(rim|tyre)_(LF|RF|LR|RR)_",
+  "tyre": "tyre_(LF|RF|LR|RR)_",
+  "interior": "dashPad|steeringWheel|CenterStack|gaugeCluster|seat|Seats|doorCard|pillarTrim|floor_a|dashStructure|CenterConsole|glassFInt|glassLRInt|glassRRInt",
+  "texMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": { "paint": 0.55, "paint3": 0.5, "black": 0.35, "chrome": 0.35, "interior": 0.25, "rubber": 0.35, "alu": 0.4 },
+  "rules": [
+    ["engineBay|engine_a|trunkBay|trunkLiner|hoodLiner|doorJamb|doorSill|speakers|rotor|caliper|controlArm|seatBelt|undercarriage|mfr_badge|badge|screw|Int_a", "drop"],
+    ["tyre_", "rubber"],
+    ["rim_.*[[]blackframe[]]", "black"],
+    ["rim_", "alu", { "color": "#b9bcbf" }],
+    ["[[]carpaint[]]", "paint"],
+    ["[[]carpaint_secondary[]]", "paint3", { "color": "#3a3c3f" }],
+    ["glass(LHL|RHL)|headlight.*(emitter|aluminum|Bulbs)", "lens"],
+    ["glass(LTL|RTL)|taillight", "tail"],
+    ["SideMarkers", "amber"],
+    ["[[]glass", "glass"],
+    ["[[]mirror", "mirror"],
+    ["[[](chrome|aluminum|Aluminum)[]]", "chrome"],
+    ["[[](leather|cloth|carpet|fabric|felt|nylon|stitch)", "interior", { "color": "#3b3d40" }],
+    [".", "black", { "color": "#1c1d1f" }]
+  ]
+}

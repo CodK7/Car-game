@@ -71,7 +71,10 @@ function recipeMatrix() {
   const Ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1];
   const Rx = [1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1];
   const S = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
-  return mul(Ry, mul(Rx, S));
+  // optional translate (source units, applied first) for sources not centred on the origin
+  const t = R.translate ?? [0, 0, 0];
+  const T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, t[0], t[1], t[2], 1];
+  return mul(Ry, mul(Rx, mul(S, T)));
 }
 const toHex = (c) => '#' + c.slice(0, 3).map((v) => Math.round(Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2) * 255).toString(16).padStart(2, '0')).join('');
 

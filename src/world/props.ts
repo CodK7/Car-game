@@ -13,6 +13,8 @@ import type { Obstacle, ObstacleSource } from '../vehicle/vehicleSim';
 import { villageGeometry, villageSize, VillageModel } from './village';
 
 const OBS_CELL = 48;
+/** U10: side of the square cells the static village instances are grouped in (m) */
+const STATIC_CELL = 1500;
 
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
@@ -51,6 +53,9 @@ export class Props implements ObstacleSource {
   private obsGrid = new Map<number, Obstacle[]>();
   private obsGridN = 0;
   private query = 0;
+  /** U10: static instanced cells (village pack) and the distance they are drawn to */
+  private cells: { mesh: THREE.InstancedMesh; x: number; z: number; r: number; far: boolean }[] = [];
+  private buildingRange = 1e9;
 
   constructor(readonly t: TerrainData, readonly roads: RoadNet, osm: OsmData, q: Quality, readonly seed = world.seed) {
     const P = world.props;
@@ -73,6 +78,7 @@ export class Props implements ObstacleSource {
 
   setQuality(q: Quality): void {
     this.density = q.propDensity;
+    this.buildingRange = q.buildingRange;
     const ranges = [q.treeRange, q.shrubRange, q.shrubRange * world.props.tuft.rangeOfShrub];
     this.layers.forEach((l, i) => {
       l.range = ranges[i];
@@ -84,6 +90,7 @@ export class Props implements ObstacleSource {
 
   /** Re-place a layer when the camera moved far enough from its last centre. */
   update(cam: THREE.Vector3): void {
+    for (const c of this.cells) if (!c.far) c.mesh.visible = Math.hypot(cam.x - c.x, cam.z - c.z) - c.r < this.buildingRange;
     for (const l of this.layers) {
       const moved = Math.hypot(cam.x - l.cx, cam.z - l.cz);
       if (moved < l.range * 0.12) continue;
@@ -182,14 +189,27 @@ export class Props implements ObstacleSource {
     }
     // U9: the old box houses are replaced by the village pack (src/world/village.ts)
     const V = P.village;
-    const inst = (name: VillageModel, list: number[][], fade?: [number, number]) => {
-      const m = new THREE.InstancedMesh(villageGeometry(name), objMaterial({ vertexColors: true, receiveShadow: true, fade, side: THREE.DoubleSide }), Math.max(list.length, 1));
-      list.forEach((b, i) => setInst(m, i, b[0], b[3] ?? this.ground(b[0], b[1]), b[1], b[2], b[4] ?? 1));
-      m.count = list.length;
-      m.computeBoundingSphere();
-      if (fade) m.frustumCulled = false;
-      this.group.add(m);
-      return m;
+    // U10: each model is split into square cells (one instanced draw per cell) so frustum culling works and cells
+    // beyond the quality preset building range are hidden; before, all ~6k houses were drawn every frame (~700k tris).
+    const inst = (name: VillageModel, list: number[][], fade?: [number, number], far = false) => {
+      const geo = villageGeometry(name);
+      const mat = objMaterial({ vertexColors: true, receiveShadow: true, fade, side: THREE.DoubleSide });
+      const byCell = new Map<number, number[][]>();
+      for (const b of list) {
+        const k = Math.floor(b[1] / STATIC_CELL) * 1000 + Math.floor(b[0] / STATIC_CELL);
+        let c = byCell.get(k);
+        if (!c) byCell.set(k, (c = []));
+        c.push(b);
+      }
+      for (const cl of byCell.values()) {
+        const m = new THREE.InstancedMesh(geo, mat, cl.length);
+        cl.forEach((b, i) => setInst(m, i, b[0], b[3] ?? this.ground(b[0], b[1]), b[1], b[2], b[4] ?? 1));
+        m.computeBoundingSphere();
+        if (fade) m.frustumCulled = false;
+        this.group.add(m);
+        const bs = m.boundingSphere!;
+        this.cells.push({ mesh: m, x: bs.center.x, z: bs.center.z, r: bs.radius, far: far || !!fade });
+      }
     };
     /** collision circles for a rectangle footprint (local half sizes hx, hz, local centre offset cz) */
     const footprint = (x: number, z: number, rot: number, hx: number, hz: number, s: number, cz = 0, hard?: Obstacle['hard']) => {
@@ -290,7 +310,7 @@ export class Props implements ObstacleSource {
         const h = this.t.heightAt(x, z);
         if (h > top.h) top = { h, x, z };
       }
-    inst('desert_telecom_tower', [[top.x, top.z, 0.4, this.ground(top.x, top.z)]]);
+    inst('desert_telecom_tower', [[top.x, top.z, 0.4, this.ground(top.x, top.z)]], undefined, true);
     this.obstacles.push({ x: top.x, z: top.z, r: villageSize('desert_telecom_tower').hx, hard: 'pole' });
     this.landmarks.push({ kind: 'desert_telecom_tower', x: top.x, z: top.z });
 

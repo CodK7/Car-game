@@ -214,6 +214,12 @@ export class App {
     this.audio.tunedExhaust = this.settings.exhaust;
     document.documentElement.classList.toggle('steer-stick', this.settings.steer === 'stick');
     if (this.fpsEl) this.fpsEl.style.display = this.settings.showFps ? 'block' : 'none';
+    // U10: compile every material's shader program now, not the first time it comes into view (mid-drive hitches)
+    try {
+      this.renderer.compile(this.scene, this.camera);
+    } catch (e) {
+      console.warn('shader precompile failed', e);
+    }
     this.last = performance.now();
     let lastRaf = performance.now();
     const loop = (now: number) => {

@@ -18,6 +18,35 @@ const goBtn = loading.querySelector('.go') as HTMLButtonElement;
 const statsEl = loading.querySelector('.stats') as HTMLElement;
 const modesEl = loading.querySelector('.modes') as HTMLElement;
 const worldEl = loading.querySelector('.worldopts') as HTMLElement;
+const titleEl = loading.querySelector('.ptitle') as HTMLElement;
+const creditsEl = loading.querySelector('.credits span') as HTMLElement | null;
+
+// U10 lobby art: optional images in src/ui/lobby (see docs/AI_IMAGE_PROMPTS.md). A missing file is simply not in the
+// glob, so the CSS gradient fallback shows and nothing 404s.
+const LOBBY_IMG = import.meta.glob('./ui/lobby/*.{webp,jpg,jpeg,png}', { eager: true, import: 'default', query: '?url' }) as Record<string, string>;
+function lobbyImg(name: string): string | undefined {
+  for (const [k, v] of Object.entries(LOBBY_IMG)) if (k.slice(k.lastIndexOf('/') + 1, k.lastIndexOf('.')) === name) return v;
+  return undefined;
+}
+const imgVar = (name: string): string => {
+  const u = lobbyImg(name);
+  return u ? ` style="--img:url('${u}')"` : '';
+};
+const MODE_ICON: Record<string, string> = {
+  free: '<path d="M2 20c4-7 8-7 11-3s6 2 9-3"/><circle cx="17" cy="6" r="3"/>',
+  missions: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  mp: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M12 20c0-3.5 1.8-6 4-6 3.3 0 6 2.5 6 6"/>',
+};
+const svgIco = (k: string) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff3e2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MODE_ICON[k]}</svg>`;
+/** stylised map card (dune contour lines + a pin on Al Mintarib) under an optional map image */
+function mapCard(): string {
+  const lines = Array.from({ length: 9 }, (_, i) => {
+    const y = 18 + i * 16;
+    return `<path d="M-10 ${y} Q40 ${y - 12} 90 ${y} T190 ${y} T290 ${y}" />`;
+  }).join('');
+  const art = lobbyImg('map') ? '' : `<svg viewBox="0 0 280 190" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#5a3218" stroke-opacity=".35" stroke-width="1.4">${lines}</g><path d="M30 170 L95 120 L150 128 L250 40" fill="none" stroke="#fff3e2" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 5"/></svg>`;
+  return `<div class="map"${imgVar('map')}>${art}<svg viewBox="0 0 280 190" preserveAspectRatio="xMidYMid slice"><g transform="translate(70 150)"><circle r="10" fill="#ff7b35" fill-opacity=".3"/><circle r="4.5" fill="#ff7b35" stroke="#fff3e2" stroke-width="1.5"/><text x="12" y="4" font-size="11" font-weight="700" fill="#fff3e2" style="paint-order:stroke" stroke="#1b0f08" stroke-width="3">${t('lobby.map.pin')}</text></g></svg><div class="cap">${t('lobby.map')}</div></div>`;
+}
 
 type Mode = 'free' | 'missions' | 'mp';
 interface LobbyPrefs { mode: Mode; server: string; hour: number | null; damage: boolean }
@@ -57,6 +86,9 @@ function stageText(m: string): string {
 function renderTexts(): void {
   applyDocLang();
   for (const el of loading.querySelectorAll<HTMLElement>('[data-i]')) el.textContent = t(el.dataset.i!);
+  for (const el of loading.querySelectorAll<HTMLElement>('[data-i-title]')) el.title = t(el.dataset.iTitle!);
+  titleEl.textContent = t(tab === 'car' ? 'lobby.pick' : 'lobby.tab.' + tab);
+  if (creditsEl) creditsEl.textContent = t('lobby.credits', (app?.game ? app.game.save.credits : loadSave().credits).toLocaleString());
   for (const b of loading.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.classList.toggle('on', b.dataset.lang === getLang());
   carsEl.innerHTML = VEHICLES.map((k) => {
     const s = PRESETS[k];
@@ -65,9 +97,9 @@ function renderTexts(): void {
   }).join('');
   renderStats();
   modesEl.innerHTML = (['free', 'missions', 'mp'] as Mode[]).map((m) =>
-    `<button class="mode${prefs.mode === m ? ' on' : ''}" data-mode="${m}"><b>${t('lobby.mode.' + m)}</b><span>${t('lobby.mode.' + m + '.d')}</span></button>`).join('') +
+    `<button class="mode${prefs.mode === m ? ' on' : ''}" data-mode="${m}"${imgVar('mode_' + m)}>${svgIco(m)}<b>${t('lobby.mode.' + m)}</b><span>${t('lobby.mode.' + m + '.d')}</span></button>`).join('') +
     (prefs.mode === 'mp' ? `<label class="field">${t('lobby.server')}<input class="server" placeholder="ws://${location.hostname || 'localhost'}:8787" value="${prefs.server.replace(/"/g, '')}"></label>` : '');
-  worldEl.innerHTML = `<div class="group"><span>${t('lobby.time')}</span>` +
+  worldEl.innerHTML = mapCard() + `<div class="group"><span>${t('lobby.time')}</span>` +
     [['auto', null] as [string, number | null], ...HOURS].map(([k, h]) => `<button data-hour="${h ?? ''}" class="${prefs.hour === h ? 'on' : ''}">${t('lobby.time.' + k)}</button>`).join('') + '</div>' +
     `<div class="group"><span>${t('lobby.damage')}</span><button data-damage="1" class="${prefs.damage ? 'on' : ''}">${t('lobby.on')}</button><button data-damage="0" class="${prefs.damage ? '' : 'on'}">${t('lobby.off')}</button></div>`;
   for (const b of loading.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
@@ -86,11 +118,11 @@ function renderStats(): void {
     ['clearance', (k) => PRESETS[k].body.groundClearance * 1000, (v) => `${Math.round(v)} mm`],
   ];
   const s = PRESETS[chosen];
-  statsEl.innerHTML = rows.map(([key, f, fmt]) => {
+  statsEl.innerHTML = `<div class="name">${tf(s, 'name')}</div><div class="desc">${driveText(s)}</div>` + rows.map(([key, f, fmt]) => {
     const all = VEHICLES.map(f);
     const v = f(chosen), max = Math.max(...all) * 1.08;
     return `<span>${t('lobby.stat.' + key)}</span><div class="bar"><i style="width:${((v / max) * 100).toFixed(0)}%"></i></div><span class="v">${fmt(v)}</span>`;
-  }).join('') + `<div class="desc">${tf(s, 'name')} · ${driveText(s)}</div>`;
+  }).join('');
 }
 
 loading.addEventListener('input', (e) => {

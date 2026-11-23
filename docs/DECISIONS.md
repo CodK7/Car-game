@@ -219,6 +219,14 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 - **U8.4 Evidence kept as small JPGs** (`docs/evidence/u8_*_front.jpg`) so the public repo carries little of the third-party look.
 - **U8.5 New devDeps**: `@gltf-transform/core|functions|extensions@4`, `assimpjs` (build tools only, not shipped).
 
+## U10 — smoothness, LC200 + GMC, lobby (2026-11-23)
+
+1. Interpolation instead of a variable physics step: physics stays deterministic at 120 Hz, and only the drawn pose is blended. The audio and HUD still read the true state.
+2. Static village cells are 1.5 km. 600 m cells cut more triangles, but the draw calls rose to 310; 1.5 km gave 10 ms vs 14.6 ms on Low.
+3. `buildingRange` per preset (Low 1200, Medium 2000, High 3200, Ultra 5000, Legendary 12000, RAGE 9 20000 m). ASSUMPTION: villages beyond 1.2 km are hidden by haze/terrain on Low anyway.
+4. LC200 specs (4.6 V8 petrol: 227 kW, 439 Nm, 6AT, 2650 kg) and GMC Typhoon specs (4.3 turbo V6: 280 hp, 474 Nm, 4-speed, 1730 kg) are public-source estimates. The turbo lag/spool values are ASSUMPTIONs. Wheelbase, track and tyre radius are measured from the models.
+5. Lobby images are optional files under `src/ui/lobby`, read through `import.meta.glob`. A missing file means a CSS fallback, with no network request and no 404 (the smoke test fails on console errors).
+
 ## U9 — fence, lobby, suspension + damage, RAGE 9, village, LC76 (2026-11-23)
 
 - **U9.1 Fence 60 m inside the DEM edge** with invisible `bounds` walls in the physics; the visible map beyond it is synthetic dunes (not real data), only scenery.

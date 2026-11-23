@@ -1,0 +1,86 @@
+{
+  "_doc": "Recipe for Tools/Models/import_glb.mjs: 'Toyota Land Cruiser J200 2017' GLB the user owns (Assets/cars/lc200_2017, local use only). Source: SketchUp export, ~1/192 m units, not centred, front +z (tail lights at -z). SketchUp edge-line materials, the ground shadow plane and the number plates are dropped. [|] is the path|material separator. SketchUp back faces carry the tinted_window material on top of the paint, so they are dropped too (the real glass is \"windows\").",
+  "translate": [
+    217,
+    0,
+    452.5
+  ],
+  "scale": 0.0052,
+  "rotateY": 180,
+  "wheel": "instance_(2|23|24|25)/wheel",
+  "tyre": "[|]Material__1388$",
+  "texMax": 512,
+  "ratio": {
+    "paint": 0.7,
+    "black": 0.5,
+    "chrome": 0.5,
+    "rubber": 0.4
+  },
+  "rules": [
+    [
+      "[|](edge_color000158|edge_color000255|material_0|tinted_window|material|Material__1435|Material__1438)$",
+      "drop"
+    ],
+    [
+      "wheel.*[|]tinted_window$",
+      "drop"
+    ],
+    [
+      "wheel.*[|]Material__1388$",
+      "rubber"
+    ],
+    [
+      "wheel.*[|]Material__1389$",
+      "alu",
+      {
+        "color": "#a9acb0"
+      }
+    ],
+    [
+      "wheel.*[|]Material__1390$",
+      "alu",
+      {
+        "color": "#3c3e41"
+      }
+    ],
+    [
+      "wheel.*[|]",
+      "black"
+    ],
+    [
+      "[|]body$",
+      "paint"
+    ],
+    [
+      "[|](tinted_window|windows)$",
+      "glass"
+    ],
+    [
+      "[|]Material__(1410|1409|1400|1460|1567)$",
+      "tail"
+    ],
+    [
+      "[|]Material__1412$",
+      "amber"
+    ],
+    [
+      "[|]Material__(1440|1498|1572|1408)$",
+      "lens"
+    ],
+    [
+      "[|](Color_001|edge_color173173173255|Material__1393|Material__1437)$",
+      "chrome"
+    ],
+    [
+      "[|]Material__(1388|1390|1434|1415|1405)$",
+      "black"
+    ],
+    [
+      ".",
+      "trim",
+      {
+        "color": "mat"
+      }
+    ]
+  ]
+}

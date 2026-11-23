@@ -40,6 +40,15 @@ export class DriveSession {
   private anchorMesh: THREE.Object3D;
   readonly group = new THREE.Group();
   private acc = 0;
+  /** U10 render interpolation: pose before the last physics step, and scratch to restore the true pose */
+  private prevPos = new THREE.Vector3();
+  private prevQuat = new THREE.Quaternion();
+  private truePos = new THREE.Vector3();
+  private trueQuat = new THREE.Quaternion();
+  private hasPrev = false;
+  private posed = new WeakSet<VehicleSim>();
+  /** smooth = interpolate the drawn car/camera between 120 Hz physics steps (removes 4/5-step judder) */
+  interpolate = true;
   physMs = 0;
   steps = 0;
   private hud = document.getElementById('hud') as HTMLElement | null;
@@ -162,12 +171,26 @@ export class DriveSession {
     let n = 0;
     if (this.frozen || this.blocked) this.acc = 0; // photo mode / stability tests: physics paused
     while (this.acc >= SIM_DT && n < 12) {
+      this.prevPos.copy(sim.pos);
+      this.prevQuat.copy(sim.quat);
+      this.hasPrev = true;
       this.rec.step(SIM_DT, this.grid);
       sim.step(SIM_DT);
       this.acc -= SIM_DT;
       n++;
     }
     if (n === 12) this.acc = 0;
+    // a car that has never stepped (lobby open from boot, or swapped in the lobby) has its wheels at the origin:
+    // one second of braked physics places them under the body and lets the suspension settle (about 10 ms, once per car)
+    if (n === 0 && !this.posed.has(sim)) {
+      const brake = sim.input.brake, thr = sim.input.throttle;
+      sim.input.brake = 1;
+      sim.input.throttle = 0;
+      for (let i = 0; i < 120; i++) sim.step(SIM_DT);
+      sim.input.brake = brake;
+      sim.input.throttle = thr;
+    }
+    this.posed.add(sim);
     this.steps = n;
     // sand deformation window + relaxation + upload
     this.grid.follow(sim.pos.x, sim.pos.z);
@@ -187,9 +210,27 @@ export class DriveSession {
     }
     this.impactFx();
     this.spray.update(this.time);
+    // draw the car and aim the camera at the pose between the last two physics steps (alpha = leftover / step)
+    // (a teleport / reset / vehicle swap moves the car far in one step: no lerp across it)
+    const lerp = this.interpolate && this.hasPrev && !this.frozen && !this.blocked && n < 12 && this.prevPos.distanceToSquared(sim.pos) < 25;
+    if (lerp) {
+      const a = Math.min(1, this.acc / SIM_DT);
+      this.truePos.copy(sim.pos);
+      this.trueQuat.copy(sim.quat);
+      sim.pos.lerpVectors(this.prevPos, this.truePos, a);
+      sim.quat.slerpQuaternions(this.prevQuat, this.trueQuat, a);
+      sim.updateFrame();
+      for (const w of sim.wheels) w.center.add(sim.pos).sub(this.truePos);
+    }
     this.view.update();
     this.updateRecoveryVisuals();
     this.cam.update(dt, sim, input, (x, z) => this.ground.heightAt(x, z));
+    if (lerp) {
+      for (const w of sim.wheels) w.center.sub(sim.pos).add(this.truePos);
+      sim.pos.copy(this.truePos);
+      sim.quat.copy(this.trueQuat);
+      sim.updateFrame();
+    }
     this.updateDrift(dt);
     this.updateHud(dt);
   }

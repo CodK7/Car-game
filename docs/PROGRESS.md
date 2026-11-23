@@ -23,6 +23,23 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U7 — sound mix, tuned exhaust, arrows, gauge HUD, personal APK | DONE (sound not judged by ear) | 96 tests, smoke 7/7, `tests/revInPlace.test.ts`, `tests/audio.test.ts`, HUD + arrows checked at 844×390 in the Browser pane |
 | U8 — Jeep Wrangler JL + Land Cruiser LC100 (local models) | DONE (local only) | 100 tests, smoke 7/7, Low FPS 34–54 (Edge), `docs/evidence/u8_*_front.jpg` |
 | U9 — fence + map edge, lobby, suspension/damage, dust, RAGE 9, new village, LC76 pickup | DONE (RAGE 9 not usable on this GPU) | 113 tests, smoke 7/7, each feature checked in the Browser pane |
+| U10 — stutter fix, LC200 + GMC Typhoon (local), new lobby, AI image prompts | DONE | Low frame 22 → 10 ms (`__app.measure`), tests + build + smoke green, lobby checked in the Browser pane |
+
+## U10 — smoothness, LC200 + GMC, lobby redesign (DONE, 2026-11-23)
+
+**Stutter:** the user reported heavy stutter on every preset, even on a strong PC. Measured on Low in the Browser pane before the fix: rAF p50 40 ms, max 302 ms; `measure(20)` 22 ms/frame; 2.65 M triangles; 136 draw calls.
+- **Cause 1, judder:** physics runs at a fixed 120 Hz, but the car and camera were drawn at the pose of the last step. Uneven 3/4/5 steps per frame showed as judder at any FPS. Fix: render interpolation in `DriveSession.update`. The view and camera use the pose lerped/slerped between the last two steps (alpha = leftover / SIM_DT), then the true pose is restored. It is skipped across teleports (> 5 m) and when paused. `drive.interpolate` toggles it.
+- **Cause 2, load:** all ~6.4 k village mud houses (108 tris each, ~700 k tris) and the other village instances were drawn every frame. Their bounding sphere covered the whole map, so they were never culled. Fix: the village instances are split into 1.5 km cells (frustum-culled) and hidden beyond the new preset value `buildingRange` (Low 1200 m … RAGE 9 20 km). The telecom tower is always drawn.
+- Low preset: treeRange 1600 → 1000, propDensity 0.6 → 0.5.
+- `renderer.compile(scene, camera)` at start, so shaders do not compile mid-drive.
+- After the fix: `measure(20)` **10.1 ms** (fpsBound 99, was 45); 1.1 M tris; 190 calls. A real rAF histogram was not re-measured because the Browser pane was hidden (rAF paused), so on-screen smoothness is **unverified** beyond the frame-time numbers.
+- Pre-existing bug fixed: the lobby car had its wheels at the world origin, because physics never stepped while the lobby was open. A car that has never stepped now gets 1 s of braked physics once.
+
+**Cars (local only, user-owned models, never shared):** `lc200` (Land Cruiser J200 2017, `recipes/lc200.json`, `translate` support added to `import_glb.mjs`) and `gmc` (GMC Typhoon 1992, `recipes/gmc_typhoon.json`). Specs and assumptions are in `vehicles.json`. Audio: V8 / turbo V6 with flutter.
+
+**Lobby:** a new "Wahiba dusk" identity, inspired by the 3 reference shots from the user but not copied: dune contour pattern, ember/sand palette, the live 3D car in the centre, a side pane (car grid / tall mode cards / world with a map card), a floating stats card, bottom nav and a big angled play button. RTL aware, with phone layouts. Optional art goes in `src/ui/lobby/`, and its prompts are in `docs/AI_IMAGE_PROMPTS.md`.
+
+**Cleanup:** removed the duplicate root `toyota_land_cruiser_j200_2017.glb` and the corrupt root `gmc-typhoon-1992.zip` (the extracted copy in Assets is identical). The lobby references moved to `Assets/reference/lobby/`. The logo work (`docs/logo`) was dropped at the request of the user.
 
 ## U9 — fence, lobby, suspension + damage, RAGE 9, village pack, LC76 (DONE, 2026-11-23)
 
