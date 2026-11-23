@@ -16,7 +16,7 @@ export class VehicleCamera {
   orbitHold = false;
   distance = 7.5;
   height = 2.4;
-  private yawOff = 0;
+  yawOff = 0;
   private pitchOff = 0.12;
   private pos = new THREE.Vector3();
   private look = new THREE.Vector3();

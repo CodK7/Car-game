@@ -1,7 +1,8 @@
 // Post-processing (Medium/High): the scene renders linear HDR into a half-float target with a depth texture, then one
 // full-screen pass adds (each toggleable) heat shimmer (distance-masked, strongest at noon), dust haze (depth-based
 // in-scattering, brighter towards the sun), subtle lens dust (only when looking near the sun), a gentle contrast
-// curve, ACES tone mapping, sRGB output and dithering. No temporal accumulation is used, so there is no ghosting.
+// curve, ACES tone mapping, sRGB output and dithering. RAGE 9 (`cinematic`) adds a single-pass bloom, screen-space
+// sun shafts (depth-masked radial blur towards the sun), a warm/teal grade and a vignette. No temporal accumulation is used, so there is no ghosting.
 import * as THREE from 'three';
 import { atmo } from '../world/atmosphere';
 
@@ -23,6 +24,7 @@ uniform vec3 uSunDir, uSunColor, uSkyHorizon;
 uniform vec3 uSunScreen;   // uv.xy of the sun, z = visibility
 uniform float uHazeDensity;
 uniform vec2 uTexel;
+uniform vec4 uCine;        // bloom, sun shafts, grade, vignette (RAGE 9)
 varying vec2 vUv;
 
 float viewDist(vec2 uv) {
@@ -68,11 +70,48 @@ void main() {
     vec3 lens = texture2D(tLens, vUv).rgb;
     col += lens * uSunColor * glow * 0.035;
   }
+  if (uCine.x > 0.0) {
+    // bloom: bright parts of two rings of taps (HDR, before tone mapping)
+    vec3 b = vec3(0.0);
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 0.5236;
+      vec2 d = vec2(cos(a), sin(a)) * uTexel;
+      b += max(texture2D(tColor, uv + d * 5.0).rgb - 1.0, 0.0);
+      b += max(texture2D(tColor, uv + d * 13.0).rgb - 1.0, 0.0) * 0.6;
+    }
+    col += b * (uCine.x / 19.2);
+  }
+  if (uCine.y > 0.0 && uSunScreen.z > 0.0) {
+    // sun shafts: march towards the sun on screen, collecting sky (far depth) between dunes, cars and trees
+    vec2 dv = (uSunScreen.xy - vUv) / 24.0;
+    vec2 p = vUv;
+    float acc = 0.0, w = 1.0;
+    for (int i = 0; i < 24; i++) {
+      p += dv;
+      float sky = step(20000.0, viewDist(clamp(p, 0.0, 1.0)));
+      acc += sky * w;
+      w *= 0.94;
+    }
+    float fall = exp(-distance(vUv * vec2(1.0, uTexel.x / uTexel.y), uSunScreen.xy * vec2(1.0, uTexel.x / uTexel.y)) * 2.2);
+    col += uSunColor * vec3(1.0, 0.85, 0.62) * acc / 24.0 * fall * uSunScreen.z * uCine.y * 0.35;
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   if (uFxOn.w > 0.0) {
     vec3 c = clamp(gl_FragColor.rgb, 0.0, 1.0);
     gl_FragColor.rgb = mix(c, c * c * (3.0 - 2.0 * c), uFxOn.w); // gentle S-curve: dune shading reads photographic
+  }
+  if (uCine.z > 0.0) {
+    // grade: warm highlights, slightly teal shadows, a touch more saturation
+    vec3 c = gl_FragColor.rgb;
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(vec3(l), c, 1.0 + 0.12 * uCine.z);
+    c += uCine.z * (mix(vec3(-0.012, 0.004, 0.018), vec3(0.025, 0.008, -0.02), smoothstep(0.15, 0.8, l)));
+    gl_FragColor.rgb = clamp(c, 0.0, 1.0);
+  }
+  if (uCine.w > 0.0) {
+    vec2 vq = vUv - 0.5;
+    gl_FragColor.rgb *= 1.0 - uCine.w * smoothstep(0.35, 0.85, length(vq * vec2(1.0, uTexel.x / uTexel.y * 0.75)));
   }
   #include <colorspace_fragment>
   gl_FragColor.rgb += (h21(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0;
@@ -115,7 +154,7 @@ function lensTexture(): THREE.Texture {
 }
 
 export class PostFx {
-  fx = { shimmer: true, haze: true, lensDust: true, contrast: 0.12, hazeDensity: 0.00011 };
+  fx = { shimmer: true, haze: true, lensDust: true, contrast: 0.12, hazeDensity: 0.00011, bloom: 0.6, shafts: 1, grade: 1, vignette: 0.28 };
   ms = 0;
   private rt: THREE.WebGLRenderTarget;
   private mat: THREE.ShaderMaterial;
@@ -144,6 +183,7 @@ export class PostFx {
         uSunScreen: { value: new THREE.Vector3() },
         uHazeDensity: { value: 0 },
         uTexel: { value: new THREE.Vector2(1, 1) },
+        uCine: { value: new THREE.Vector4() },
       },
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -162,7 +202,7 @@ export class PostFx {
   }
 
   /** flags from the quality preset (each effect also needs its own toggle in `fx`) */
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: { shimmer: boolean; haze?: boolean; lensDust: boolean }, time: number, sunElevDeg: number): void {
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: { shimmer: boolean; haze?: boolean; lensDust: boolean; cinematic?: boolean }, time: number, sunElevDeg: number): void {
     const t0 = performance.now();
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     this.setSize(size.x, size.y);
@@ -179,6 +219,8 @@ export class PostFx {
     (u.uInvProj.value as THREE.Matrix4).copy(camera.projectionMatrixInverse);
     (u.uCamWorld.value as THREE.Matrix4).copy(camera.matrixWorld);
     u.uHazeDensity.value = this.fx.hazeDensity;
+    const cine = q.cinematic ? 1 : 0;
+    (u.uCine.value as THREE.Vector4).set(this.fx.bloom * cine, this.fx.shafts * cine, this.fx.grade * cine, this.fx.vignette * cine);
     // sun position on screen; visibility fades as it leaves the frame and when it is behind the camera
     const sp = this.v.copy(atmo.uSunDir.value as THREE.Vector3).multiplyScalar(10000).add(camera.position).project(camera);
     const ahead = (atmo.uSunDir.value as THREE.Vector3).dot(camera.getWorldDirection(new THREE.Vector3()));

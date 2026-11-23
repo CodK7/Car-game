@@ -1,0 +1,19 @@
+# Materials for Desert_Telecom_Tower
+newmtl Steel_Red
+Kd 0.800 0.220 0.180
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Steel_White
+Kd 0.920 0.920 0.920
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Concrete_Base
+Kd 0.550 0.550 0.550
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+

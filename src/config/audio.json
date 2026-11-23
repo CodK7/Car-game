@@ -60,7 +60,8 @@
   "vehicles": {
     "patrol": { "engine": "I6", "flutter": 1.0, "whineLow4L": 0.05, "tuned": 1.0 },
     "jeep": { "engine": "V6", "flutter": 0, "whineLow4L": 0.05, "tuned": 1.0 },
-    "lc100": { "engine": "V8", "flutter": 0, "whineLow4L": 0.04, "tuned": 1.0 }
+    "lc100": { "engine": "V8", "flutter": 0, "whineLow4L": 0.04, "tuned": 1.0 },
+    "lc76": { "engine": "V6", "flutter": 0, "whineLow4L": 0.06, "tuned": 1.0 }
   },
   "surface": {
     "scrubGain": 0.16, "scrubHzLoose": 700, "scrubHzHard": 2200, "scrubPsiRef": 32,

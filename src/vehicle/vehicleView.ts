@@ -5,6 +5,16 @@ import type { VehicleSim } from './vehicleSim';
 import { objMaterial } from '../gfx/objMaterial';
 import { detailedWheel, type WheelStyle } from './wheelMesh';
 import type { ModelWheel } from './modelBody';
+import { DAMAGE } from './damage';
+import { hash2 } from '../core/rng';
+
+const dv = new THREE.Vector3();
+const dd = new THREE.Vector3();
+const rel = new THREE.Matrix4();
+const relInv = new THREE.Matrix4();
+const inv = new THREE.Matrix4();
+const n3 = new THREE.Matrix3();
+const sph = new THREE.Sphere();
 
 export function wheelMesh(radius: number, width: number): THREE.Group {
   const g = new THREE.Group();
@@ -58,6 +68,13 @@ export class VehicleView {
   private q = new THREE.Quaternion();
   private qs = new THREE.Quaternion();
   private ax = new THREE.Vector3();
+  private dentRepair = 0;
+  private dented: { geo: THREE.BufferGeometry; orig: Float32Array }[] = [];
+  /** sand dust on the car (0..1), builds up while driving on sand, washed off by a repair */
+  dirt = 0;
+  private dirtU = { value: new THREE.Vector4(0, 0, 1, 0) };
+  private dirtBound = false;
+  private lastT = 0;
 
   constructor(readonly sim: VehicleSim, bodyMesh: THREE.Object3D | null = null) {
     const s = sim.spec;
@@ -110,8 +127,99 @@ export class VehicleView {
     });
   }
 
+  /** Crumple the body mesh at each new impact (body-frame dents from sim.damage.events); a repair restores it. */
+  private applyDamage(): void {
+    const d = this.sim.damage;
+    if (d.repaired !== this.dentRepair) {
+      this.dentRepair = d.repaired;
+      this.dirt = 0;
+      for (const e of this.dented) {
+        (e.geo.getAttribute('position') as THREE.BufferAttribute).copyArray(e.orig).needsUpdate = true;
+        e.geo.computeVertexNormals();
+      }
+    }
+    if (!d.events.length) return;
+    const evs = d.events.splice(0);
+    const V = DAMAGE.visual, R = V.dentRadius_m;
+    this.body.updateMatrixWorld(true);
+    inv.copy(this.body.matrixWorld).invert();
+    this.body.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || (m as any).isInstancedMesh || m.userData.noDent) return;
+      let g = m.geometry;
+      const pos0 = g.getAttribute('position');
+      if (!pos0 || pos0.count > 600000) return;
+      rel.multiplyMatrices(inv, m.matrixWorld);
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      sph.copy(g.boundingSphere!).applyMatrix4(rel);
+      const hit = evs.filter((e) => sph.center.distanceTo(dv.set(e.x, e.y, e.z)) < sph.radius + R);
+      if (!hit.length) return;
+      if (!m.userData.dentOwn) {
+        // geometry may be shared with other cars (cloned models): give this car its own copy first
+        g = m.geometry = g.clone();
+        m.userData.dentOwn = true;
+        this.dented.push({ geo: g, orig: new Float32Array((g.getAttribute('position').array as Float32Array)) });
+      }
+      relInv.copy(rel).invert();
+      n3.setFromMatrix4(relInv);
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      let moved = false;
+      for (let i = 0; i < pos.count; i++) {
+        dv.fromBufferAttribute(pos, i).applyMatrix4(rel);
+        dd.set(0, 0, 0);
+        for (const e of hit) {
+          const dist = Math.hypot(dv.x - e.x, dv.y - e.y, dv.z - e.z);
+          if (dist >= R) continue;
+          const f = (1 - dist / R) ** 2 * (1 + V.dentNoise * (hash2(Math.round(dv.x * 40), Math.round(dv.z * 40 + dv.y * 17), 7) - 0.5) * 2);
+          dd.x += e.nx * e.depth * f;
+          dd.y += e.ny * e.depth * f;
+          dd.z += e.nz * e.depth * f;
+        }
+        if (dd.x === 0 && dd.y === 0 && dd.z === 0) continue;
+        dd.applyMatrix3(n3);
+        pos.setXYZ(i, pos.getX(i) + dd.x, pos.getY(i) + dd.y, pos.getZ(i) + dd.z);
+        moved = true;
+      }
+      if (moved) {
+        pos.needsUpdate = true;
+        g.computeVertexNormals();
+      }
+    });
+  }
+
+  /** share one dust uniform across every material of this car (body + wheels) */
+  private bindDirt(): void {
+    this.dirtBound = true;
+    this.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | THREE.ShaderMaterial[] | undefined;
+      for (const x of Array.isArray(m) ? m : m ? [m] : []) if (x.uniforms?.uDirt) x.uniforms.uDirt = this.dirtU;
+    });
+  }
+
+  private updateDirt(): void {
+    const now = performance.now() / 1000;
+    const dt = Math.min(0.1, this.lastT ? now - this.lastT : 0);
+    this.lastT = now;
+    const sim = this.sim;
+    if (!this.dirtBound) this.bindDirt();
+    let spin = 0, onGround = 0;
+    for (const w of sim.wheels) {
+      if (!w.contact) continue;
+      onGround++;
+      spin += Math.min(1, Math.abs(w.slipSpeed) / 6);
+    }
+    const v = Math.abs(sim.speed);
+    // ASSUMPTION: about 4 minutes of brisk dune driving coats the car; wheelspin throws sand up much faster
+    if (onGround) this.dirt = Math.min(1, this.dirt + dt * (Math.min(1, v / 20) * 0.004 + spin * 0.006));
+    const u = this.dirtU.value;
+    u.set(this.dirt, sim.pos.y - sim.spec.cgHeight, sim.spec.body.height, 0);
+  }
+
   update(): void {
     const sim = this.sim;
+    this.applyDamage();
+    this.updateDirt();
+    const camber = (DAMAGE.effects.camberMaxDeg * Math.PI) / 180;
     this.body.position.copy(sim.pos);
     this.body.quaternion.copy(sim.quat);
     sim.wheels.forEach((w, i) => {
@@ -120,6 +228,12 @@ export class VehicleView {
       this.q.copy(sim.quat);
       this.qs.setFromAxisAngle(this.ax.set(0, 1, 0), -w.steer);
       this.q.multiply(this.qs);
+      const bent = sim.damage.susp[i];
+      if (bent) {
+        // bent arm / axle: the wheel leans out at the top
+        this.qs.setFromAxisAngle(this.ax.set(0, 0, 1), (w.left ? 1 : -1) * camber * bent);
+        this.q.multiply(this.qs);
+      }
       this.qs.setFromAxisAngle(this.ax.set(1, 0, 0), -w.spin);
       this.q.multiply(this.qs);
       m.quaternion.copy(this.q);

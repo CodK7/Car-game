@@ -8,7 +8,7 @@ const num = (k: string): number | undefined => {
   return Number.isFinite(n) ? n : undefined;
 };
 
-export type QualityName = 'low' | 'medium' | 'high' | 'ultra' | 'legendary' | 'auto';
+export type QualityName = 'low' | 'medium' | 'high' | 'ultra' | 'legendary' | 'rage9' | 'auto';
 
 export const P = {
   debug: q.has('debug'),

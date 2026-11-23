@@ -9,6 +9,10 @@ import { placeAround, Placed, PropRule } from './placement';
 import * as meshes from './propMeshes';
 import world from '../config/world.json';
 import { Quality } from '../gfx/quality';
+import type { Obstacle, ObstacleSource } from '../vehicle/vehicleSim';
+import { villageGeometry, villageSize, VillageModel } from './village';
+
+const OBS_CELL = 48;
 
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
@@ -33,15 +37,20 @@ function setInst(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: 
   mesh.setMatrixAt(i, tmpM);
 }
 
-export class Props {
+export class Props implements ObstacleSource {
   readonly group = new THREE.Group();
   private layers: Layer[] = [];
   private density = 1;
-  stats = { ghaf: 0, shrub: 0, tuft: 0, buildings: 0, huts: 0, shelters: 0, poles: 0 };
+  stats = { ghaf: 0, shrub: 0, tuft: 0, buildings: 0, huts: 0, shelters: 0, poles: 0, lights: 0 };
+  /** where the village landmarks went (debug / tests / missions) */
+  landmarks: { kind: VillageModel; x: number; z: number }[] = [];
   /** Camp centres (used by missions). */
   camps: { x: number; z: number; name: string }[] = [];
   /** Solid obstacles for vehicle collision: centre + radius. */
-  obstacles: { x: number; z: number; r: number }[] = [];
+  obstacles: Obstacle[] = [];
+  private obsGrid = new Map<number, Obstacle[]>();
+  private obsGridN = 0;
+  private query = 0;
 
   constructor(readonly t: TerrainData, readonly roads: RoadNet, osm: OsmData, q: Quality, readonly seed = world.seed) {
     const P = world.props;
@@ -94,6 +103,42 @@ export class Props {
     this.stats.tuft = this.layers[2].mesh.count;
   }
 
+  /** ObstacleSource for VehicleSim: static obstacles from a hashed grid plus the streamed ghaf trees. */
+  near(x: number, z: number, r: number, out: Obstacle[]): void {
+    if (this.obsGridN !== this.obstacles.length) this.rebuildObsGrid();
+    this.query++;
+    const c0 = Math.floor((x - r - 10) / OBS_CELL), c1 = Math.floor((x + r + 10) / OBS_CELL);
+    const r0 = Math.floor((z - r - 10) / OBS_CELL), r1 = Math.floor((z + r + 10) / OBS_CELL);
+    for (let cz = r0; cz <= r1; cz++)
+      for (let cx = c0; cx <= c1; cx++) {
+        const l = this.obsGrid.get(cz * 100003 + cx);
+        if (l)
+          for (const o of l) {
+            const st = o as Obstacle & { q?: number };
+            if (st.q === this.query) continue; // filed in several cells: report once
+            st.q = this.query;
+            if (Math.abs(o.x - x) < r + o.r && Math.abs(o.z - z) < r + o.r) out.push(o);
+          }
+      }
+    const l = this.layers[0];
+    for (const p of l.placed) if (Math.abs(p.x - x) < r && Math.abs(p.z - z) < r) out.push({ x: p.x, z: p.z, r: 0.35 * p.s, hard: 'tree' });
+  }
+
+  private rebuildObsGrid(): void {
+    this.obsGrid.clear();
+    for (const o of this.obstacles) {
+      // an obstacle is filed in every cell its circle touches
+      for (let cz = Math.floor((o.z - o.r) / OBS_CELL); cz <= Math.floor((o.z + o.r) / OBS_CELL); cz++)
+        for (let cx = Math.floor((o.x - o.r) / OBS_CELL); cx <= Math.floor((o.x + o.r) / OBS_CELL); cx++) {
+          const k = cz * 100003 + cx;
+          let l = this.obsGrid.get(k);
+          if (!l) this.obsGrid.set(k, (l = []));
+          l.push(o);
+        }
+    }
+    this.obsGridN = this.obstacles.length;
+  }
+
   /** Trees near a point (vehicle collision). */
   treesNear(x: number, z: number, r: number, out: { x: number; z: number; r: number }[]): void {
     const l = this.layers[0];
@@ -135,19 +180,119 @@ export class Props {
         if (houses.length >= B.street.max) break;
       }
     }
-    const bm = new THREE.InstancedMesh(meshes.house(), objMaterial({ vertexColors: true, receiveShadow: true }), Math.max(houses.length, 1));
+    // U9: the old box houses are replaced by the village pack (src/world/village.ts)
+    const V = P.village;
+    const inst = (name: VillageModel, list: number[][], fade?: [number, number]) => {
+      const m = new THREE.InstancedMesh(villageGeometry(name), objMaterial({ vertexColors: true, receiveShadow: true, fade, side: THREE.DoubleSide }), Math.max(list.length, 1));
+      list.forEach((b, i) => setInst(m, i, b[0], b[3] ?? this.ground(b[0], b[1]), b[1], b[2], b[4] ?? 1));
+      m.count = list.length;
+      m.computeBoundingSphere();
+      if (fade) m.frustumCulled = false;
+      this.group.add(m);
+      return m;
+    };
+    /** collision circles for a rectangle footprint (local half sizes hx, hz, local centre offset cz) */
+    const footprint = (x: number, z: number, rot: number, hx: number, hz: number, s: number, cz = 0, hard?: Obstacle['hard']) => {
+      const long = Math.max(hx, hz), short = Math.min(hx, hz);
+      const n = Math.max(1, Math.round(long / short));
+      const ax = hx >= hz ? 1 : 0;
+      for (let i = 0; i < n; i++) {
+        const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2 * (long - short);
+        const lx = ax ? t : 0, lz = (ax ? 0 : t) + cz;
+        this.obstacles.push({ x: x + (lx * Math.cos(rot) + lz * Math.sin(rot)) * s, z: z + (-lx * Math.sin(rot) + lz * Math.cos(rot)) * s, r: short * s * 1.02, hard });
+      }
+    };
+    // town centre = mean of the OSM buildings (Al Mintarib)
+    let tcx = 0, tcz = 0;
+    for (const b of osm.buildings) { tcx += b[0]; tcz += b[1]; }
+    tcx /= Math.max(1, osm.buildings.length);
+    tcz /= Math.max(1, osm.buildings.length);
+    const byCentre = houses.map((h, i) => [Math.hypot(h[0] - tcx, h[1] - tcz), i]).sort((a, b) => a[0] - b[0]);
+    const mosqueIdx = new Set<number>();
+    for (let k = 0; k < V.mosques && byCentre.length; k++) mosqueIdx.add(byCentre[Math.min(byCentre.length - 1, Math.floor((k / V.mosques) * byCentre.length * 0.5))][1]);
+    const mud: number[][] = [], towers: number[][] = [], mosques: number[][] = [];
+    const sh = villageSize('heritage_mud_house'), st = villageSize('heritage_mud_watchtower'), sm0 = villageSize('arabian_desert_mosque');
     houses.forEach((b, i) => {
-      const sx = B.size_m[0] + rnd() * (B.size_m[1] - B.size_m[0]);
-      const sz = B.size_m[0] + rnd() * (B.size_m[1] - B.size_m[0]);
-      const h = B.height_m[0] + rnd() * (B.height_m[1] - B.height_m[0]);
-      const y = this.ground(b[0], b[1]) - 0.3;
-      setInst(bm, i, b[0], y, b[1], b[2], sx, h, sz);
-      this.obstacles.push({ x: b[0], z: b[1], r: Math.max(sx, sz) * 0.55 });
+      const y = this.ground(b[0], b[1]);
+      if (mosqueIdx.has(i)) {
+        mosques.push([b[0], b[1], b[2], y, 1]);
+        footprint(b[0], b[1], b[2], sm0.hx, sm0.hz, 1);
+        this.landmarks.push({ kind: 'arabian_desert_mosque', x: b[0], z: b[1] });
+      } else if (hash2(Math.round(b[0]), Math.round(b[1]), this.seed + 77) < V.towerFrac) {
+        const s = V.houseScale[0] + rnd() * (V.houseScale[1] - V.houseScale[0]);
+        towers.push([b[0], b[1], b[2], y, s]);
+        this.obstacles.push({ x: b[0], z: b[1], r: st.hx * s });
+      } else {
+        const s = V.houseScale[0] + rnd() * (V.houseScale[1] - V.houseScale[0]);
+        mud.push([b[0], b[1], b[2], y, s]);
+        footprint(b[0], b[1], b[2], sh.hx, sh.hz, s);
+      }
     });
-    bm.count = houses.length;
-    bm.computeBoundingSphere();
-    this.group.add(bm);
-    this.stats.buildings = bm.count;
+    inst('heritage_mud_house', mud);
+    inst('heritage_mud_watchtower', towers);
+    inst('arabian_desert_mosque', mosques);
+    this.stats.buildings = houses.length;
+
+    // gas station beside the main road nearest the town centre
+    let best = { d: 1e9, x: 0, z: 0, rot: 0, ux: 1, uz: 0 };
+    for (const r of osm.roads) {
+      if (r.c !== 'primary' && r.c !== 'motorway' && r.c !== 'secondary') continue;
+      for (let i = 0; i + 3 < r.p.length; i += 2) {
+        const ax = r.p[i], az = r.p[i + 1], bx = r.p[i + 2], bz = r.p[i + 3];
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len < 1e-3) continue;
+        const d = Math.hypot((ax + bx) / 2 - tcx, (az + bz) / 2 - tcz);
+        if (d < best.d) best = { d, x: (ax + bx) / 2, z: (az + bz) / 2, rot: Math.atan2(bx - ax, bz - az), ux: (bx - ax) / len, uz: (bz - az) / len };
+      }
+    }
+    if (best.d < 1e8) {
+      const sg = villageSize('desert_gas_station');
+      const off = sg.hz + 9;
+      const gx = best.x - best.uz * off, gz = best.z + best.ux * off;
+      const rot = best.rot + Math.PI / 2;
+      inst('desert_gas_station', [[gx, gz, rot]]);
+      footprint(gx, gz, rot, sg.hx * 0.85, sg.hz * 0.85, 1);
+      this.landmarks.push({ kind: 'desert_gas_station', x: gx, z: gz });
+    }
+
+    // solar street lights along the residential streets (opposite side to nothing: the houses sit further out)
+    const lights: number[][] = [];
+    for (const r of osm.roads) {
+      if (r.c !== 'residential' || lights.length >= V.lightMax) continue;
+      let acc = V.lightSpacing_m * 0.5;
+      for (let i = 0; i + 3 < r.p.length; i += 2) {
+        const ax = r.p[i], az = r.p[i + 1], bx = r.p[i + 2], bz = r.p[i + 3];
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len < 1e-3) continue;
+        const ux = (bx - ax) / len, uz = (bz - az) / len;
+        for (let s = V.lightSpacing_m - acc; s <= len; s += V.lightSpacing_m) {
+          const x = ax + ux * s - uz * V.lightOffset_m, z = az + uz * s + ux * V.lightOffset_m;
+          lights.push([x, z, Math.atan2(ux, uz) + Math.PI / 2, this.t.heightAt(x, z) - 0.3]);
+          this.obstacles.push({ x, z, r: 0.22, hard: 'pole' });
+        }
+        acc = (acc + len) % V.lightSpacing_m;
+      }
+    }
+    inst('desert_solar_streetlight', lights, [P.poles.fade_m * 0.4, P.poles.fade_m * 0.5]);
+    this.stats.lights = lights.length;
+
+    // telecom tower on the highest dune of the map
+    let top = { h: -1e9, x: 0, z: 0 };
+    const lim = this.t.half - 500;
+    for (let z = -lim; z <= lim; z += V.towerSearchStep_m)
+      for (let x = -lim; x <= lim; x += V.towerSearchStep_m) {
+        const h = this.t.heightAt(x, z);
+        if (h > top.h) top = { h, x, z };
+      }
+    // refine on a fine grid around the coarse maximum
+    for (let z = top.z - V.towerSearchStep_m; z <= top.z + V.towerSearchStep_m; z += 10)
+      for (let x = top.x - V.towerSearchStep_m; x <= top.x + V.towerSearchStep_m; x += 10) {
+        const h = this.t.heightAt(x, z);
+        if (h > top.h) top = { h, x, z };
+      }
+    inst('desert_telecom_tower', [[top.x, top.z, 0.4, this.ground(top.x, top.z)]]);
+    this.obstacles.push({ x: top.x, z: top.z, r: villageSize('desert_telecom_tower').hx, hard: 'pole' });
+    this.landmarks.push({ kind: 'desert_telecom_tower', x: top.x, z: top.z });
 
     // camps: OSM camp sites + a few extra desert camps placed on interdune floors (ASSUMPTION: OSM camp list is incomplete)
     const sites = osm.pois.filter((p) => p.k === 'camp_site').map((p) => ({ x: p.x, z: p.z, name: p.n ?? 'Camp' }));
@@ -161,26 +306,23 @@ export class Props {
       }
     }
     this.camps = sites;
-    const hutGeo = meshes.campHut();
-    const huts = new THREE.InstancedMesh(hutGeo, objMaterial({ vertexColors: true, receiveShadow: true }), sites.length * P.camp.huts);
-    const pits = new THREE.InstancedMesh(meshes.firePit(), objMaterial({ vertexColors: true }), sites.length);
-    let k = 0;
+    // each camp: izbah tents (goat-hair tent + red majlis + fire) facing the centre
+    const iz = villageSize('desert_camp_izbah');
+    const izb = villageGeometry('desert_camp_izbah').boundingBox!;
+    const izCz = (izb.min.z + izb.max.z) / 2;
+    const tents: number[][] = [];
     sites.forEach((c, ci) => {
-      for (let i = 0; i < P.camp.huts; i++) {
-        const a = (i / P.camp.huts) * Math.PI * 2 + hash2(ci, i, 3) * 0.3;
-        const x = c.x + Math.cos(a) * P.camp.radius_m;
-        const z = c.z + Math.sin(a) * P.camp.radius_m;
-        setInst(huts, k++, x, this.ground(x, z) - 0.1, z, -a - Math.PI / 2, 1);
-        this.obstacles.push({ x, z, r: 2.4 });
+      for (let i = 0; i < V.izbahsPerCamp; i++) {
+        const a = (i / V.izbahsPerCamp) * Math.PI * 2 + hash2(ci, i, 3) * 0.6;
+        const x = c.x + Math.cos(a) * V.izbahRadius_m;
+        const z = c.z + Math.sin(a) * V.izbahRadius_m;
+        const rot = -a - Math.PI / 2;
+        tents.push([x, z, rot, this.ground(x, z) - 0.1]);
+        footprint(x, z, rot, iz.hx, (izb.max.z - izb.min.z) / 2, 1, izCz);
       }
-      setInst(pits, ci, c.x, this.t.heightAt(c.x, c.z) - 0.05, c.z, 0, 1);
     });
-    huts.count = k;
-    pits.count = sites.length;
-    huts.computeBoundingSphere();
-    pits.computeBoundingSphere();
-    this.group.add(huts, pits);
-    this.stats.huts = k;
+    inst('desert_camp_izbah', tents);
+    this.stats.huts = tents.length;
 
     // shade shelters along sand tracks and power poles along main roads
     const shelters: number[][] = [];
@@ -218,7 +360,7 @@ export class Props {
     const pm = new THREE.InstancedMesh(meshes.powerPole(), objMaterial({ vertexColors: true, fade: [P.poles.fade_m * 0.8, P.poles.fade_m] }), Math.max(poles.length, 1));
     poles.forEach((p, i) => {
       setInst(pm, i, p[0], this.t.heightAt(p[0], p[1]) - 0.5, p[1], p[2], 1);
-      this.obstacles.push({ x: p[0], z: p[1], r: 0.3 });
+      this.obstacles.push({ x: p[0], z: p[1], r: 0.3, hard: 'pole' });
     });
     pm.count = poles.length;
     pm.frustumCulled = false;

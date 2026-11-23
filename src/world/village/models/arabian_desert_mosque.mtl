@@ -1,0 +1,25 @@
+# Materials for Arabian_Desert_Mosque
+newmtl Plaster_White
+Kd 0.920 0.890 0.820
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Sand_Trim
+Kd 0.780 0.640 0.440
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Dome_Gold
+Kd 0.820 0.680 0.340
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Wood_Door
+Kd 0.280 0.160 0.090
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+

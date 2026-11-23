@@ -10,7 +10,7 @@ import { DeformGrid } from '../sand/deformGrid';
 import { DeformTexture } from '../sand/deformTexture';
 import { SandGround } from '../sand/sandGround';
 import { SandSpray } from '../sand/particles';
-import { getSpec, VehicleSim, VehicleSpec } from '../vehicle/vehicleSim';
+import { getSpec, VehicleSim, VehicleSpec, ObstacleSource } from '../vehicle/vehicleSim';
 import { VehicleView, wheelMesh } from '../vehicle/vehicleView';
 import { Recovery } from './recovery';
 import rcfg from '../config/recovery.json';
@@ -60,6 +60,9 @@ export class DriveSession {
   netRope: (() => boolean) | null = null;
   /** input blocked (menu open): physics paused too */
   blocked = false;
+  /** static obstacles + fence half-size, applied to every player car (set by the App) */
+  world: { obstacles: ObstacleSource | null; bounds: number | null } = { obstacles: null, bounds: null };
+  private seenImpact = -1;
 
   constructor(
     readonly terrainData: TerrainData,
@@ -182,6 +185,7 @@ export class DriveSession {
         slipSpeed: w.slipSpeed, speed: Math.abs(w.vLong), loose: w.loose, steer: sim.input.steer, radius: w.radius,
       }, dt, cp.distanceTo(w.point));
     }
+    this.impactFx();
     this.spray.update(this.time);
     this.view.update();
     this.updateRecoveryVisuals();
@@ -201,6 +205,10 @@ export class DriveSession {
     sim.mode = old.mode;
     sim.rearLock = old.rearLock && spec.driveline.rearLocker;
     sim.autoGearbox = old.autoGearbox;
+    sim.obstacles = this.world.obstacles;
+    sim.bounds = this.world.bounds;
+    sim.damage.enabled = old.damage.enabled;
+    this.seenImpact = -1;
     this.sim = sim;
     this.kind = kind;
     this.paint = paint;
@@ -316,6 +324,23 @@ export class DriveSession {
     this.ctl.say(t('ds.reset'));
   }
 
+  setWorld(obstacles: ObstacleSource | null, bounds: number | null): void {
+    this.world = { obstacles, bounds };
+    this.sim.obstacles = obstacles;
+    this.sim.bounds = bounds;
+  }
+
+  /** crash feedback: dust/debris cloud at the hit and a message on a hard hit */
+  private impactFx(): void {
+    const li = this.sim.damage.lastImpact;
+    if (li.time === this.seenImpact || li.time < 0) return;
+    this.seenImpact = li.time;
+    const ev = this.sim.damage.events[this.sim.damage.events.length - 1];
+    const p = ev ? new THREE.Vector3(ev.x, ev.y, ev.z).applyQuaternion(this.sim.quat).add(this.sim.pos) : this.sim.pos;
+    this.spray.burst(p.x, p.y, p.z, Math.round(20 + li.severity * 120), 1.5 + li.speed * 0.25);
+    if (li.severity > 0.2) this.flash(t('dmg.hit', Math.round(this.sim.damage.total * 100)));
+  }
+
   private updateHud(dt: number): void {
     const s = this.sim;
     for (const m of this.ctl.messages.splice(0)) this.flash(m);
@@ -350,6 +375,7 @@ export class DriveSession {
         sinkCm: Math.max(...s.wheels.map((w) => w.sink.depth)) * 100,
         beached: s.beached,
         tempC: s.engineTempC,
+        dmg: s.damage.total,
       },
       this.driftHud() + this.ropeHud() + (this.extraHud ? this.extraHud() : ''),
     );

@@ -1,0 +1,19 @@
+# Materials for Heritage_Mud_Watchtower
+newmtl Mud_Wall
+Kd 0.740 0.540 0.350
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Mud_Trim
+Kd 0.580 0.400 0.240
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Wood_Door
+Kd 0.260 0.150 0.080
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+

@@ -1,0 +1,25 @@
+{
+  "_doc": "Recipe for Tools/Models/import_glb.mjs: 'Toyota Land Cruiser 2016 (76 series)' GLB the user owns (Assets/cars/lc76_2016, local use only). Source: metres, y up, front +z, left +x (same ripper layout as the LC100). Logos, Toyota/LC lettering and the plate are dropped. [|] is the path|material separator.",
+  "rotateY": 180,
+  "wheel": "WHEEL_(LF|RF|LR|RR)",
+  "tyre": "[|]vehicle_generic_5tyrewallblack$",
+  "interior": "Mesh_01(2[0-9]|3[0-9]|6[0-9]|7[0-9])_rip|Mesh_0216|Mesh_0054|Object010|5SHB|shasha|STEER_HR|rpmmm|RPM_SUB|SPEED|3dadat|6blon|Object014|Cylinder001|windows001",
+  "texMax": 1024,
+  "ratio": { "paint": 0.6, "black": 0.4, "chrome": 0.35, "interior": 0.3, "rubber": 0.3 },
+  "rules": [
+    ["text_toyota|[|]TOYOTA$|text_wd|number_b|lattice_logo|Text_LC|CHROME/Plane003", "drop"],
+    ["WHEEL_.*[|]vehicle_generic_5tyrewallblack$", "rubber"],
+    ["WHEEL_.*[|]chormes$", "chrome"],
+    ["WHEEL_.*[|]vehicle_generic_434", "alu", { "color": "#7d8084" }],
+    ["[|](body|carpaint)$", "paint"],
+    ["[|](window_glass|back_glass)$", "glass"],
+    ["taillight_glass_red|BRAKE|taillight_reflector", "tail"],
+    ["HEADLIGHT_ORANGE|signal_f_reflector", "amber"],
+    ["polySurface3|signal_f_glass|headlight_body|NOOR", "lens"],
+    ["MIRROR (LEFT|RIGHT|MIDDLE)", "mirror"],
+    ["[|](chrome|SILVER)$", "chrome"],
+    ["[|](material|bej|MRATB|material_10|material_14|Material_364|Material_282|RED_7ZAM|Material_362|Material_363|mat0|Material_26|Material_207|red_3dad|Material_205|Material_14)$", "interior", { "tex": true }],
+    ["dinghyblack|[|]black$|PLASTIC|vehicle_generic_detail2|iT_mattmetal|Material_1566", "black"],
+    [".", "black", { "color": "#1c1d1f" }]
+  ]
+}

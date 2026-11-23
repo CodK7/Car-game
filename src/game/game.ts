@@ -146,7 +146,7 @@ export class Game {
     }
   }
 
-  private toggle(): void {
+  toggle(): void {
     this.open = !this.open;
     this.err = '';
     this.panel.style.display = this.open ? 'block' : 'none';
@@ -224,6 +224,15 @@ export class Game {
       this.toggle();
       return;
     }
+    if (act === 'repair') {
+      const d = this.drive.sim.damage, cost = d.repairCost;
+      if (this.save.credits < cost) this.err = t('dmg.noMoney', cost);
+      else {
+        this.save.credits -= cost;
+        d.repair();
+        this.drive.flash(t('dmg.repaired'));
+      }
+    }
     if (act === 'stop') {
       this.missions.stop();
       this.drive.rec.release(false);
@@ -250,6 +259,8 @@ export class Game {
     const lockers = `${spec.driveline.rearLocker ? 'R' : '-'}${spec.driveline.frontLocker ? 'F' : '-'}`;
     h += `<div class="card">${t('menu.card', spec.mass.toFixed(0), peakPowerKW(spec).toFixed(0), spec.engine.turbo ? t('menu.turbo') : '', (spec.tyre.width * 1000).toFixed(0), (spec.susp.front.travel * 1000).toFixed(0), (spec.susp.rear.travel * 1000).toFixed(0), spec.gearbox.final.toFixed(2), spec.gearbox.lowRange.toFixed(2), lockers)} · ${driveText(spec)}</div>`;
     h += `<h3>${t('menu.garage')}</h3>`;
+    const dmg = this.drive.sim.damage;
+    h += `<div class="row"><span class="lbl">${t('dmg.state', Math.round(dmg.total * 100))}</span>${dmg.total > 0 ? btn('repair', t('dmg.repair', dmg.repairCost)) : ''}</div>`;
     const build = buildOf(s, veh);
     for (const slot of SLOT_NAMES) {
       h += `<div class="row"><span class="lbl">${tf(SLOTS[slot], 'label')}</span>`;

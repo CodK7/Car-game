@@ -34,6 +34,27 @@
       #loading .car.on span { color: #3b2a1a; }
       #loading .go { font-size: 18px; font-weight: 700; padding: 12px 22px; align-self: flex-start; margin-top: 6px; background: var(--sand); color: var(--ink); border-color: var(--sand); }
       #loading .go:disabled { opacity: 0.45; cursor: wait; }
+      #loading .tabs { display: flex; gap: 6px; margin-top: 6px; border-bottom: 1px solid var(--line); padding-bottom: 8px; flex-wrap: wrap; }
+      #loading .tabs button { padding: 7px 14px; font-weight: 600; }
+      #loading section { display: flex; flex-direction: column; gap: 8px; }
+      #loading section[hidden] { display: none; }
+      #loading .stats { display: grid; grid-template-columns: max-content 1fr max-content; gap: 5px 10px; align-items: center; font-size: 13px; background: rgba(26, 18, 11, 0.55); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+      #loading .stats .bar, #loading .stats .bar i { forced-color-adjust: none; }
+      #loading .stats .bar { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+      #loading .stats .bar i { display: block; height: 100%; background: #d6964e; background-image: linear-gradient(90deg, #c98a3e, var(--sand)); border-radius: 4px; }
+      #loading .stats .v { color: var(--dim); font-variant-numeric: tabular-nums; text-align: end; }
+      #loading .stats .desc { grid-column: 1 / -1; color: var(--dim); font-size: 12px; }
+      #loading .modes, #loading .worldopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
+      #loading .mode { text-align: start; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; min-width: 0; }
+      #loading .mode b { font-size: 15px; }
+      #loading .mode span { font-size: 12px; color: var(--dim); }
+      #loading .mode.on span { color: #3b2a1a; }
+      #loading .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dim); grid-column: 1 / -1; }
+      #loading .field input { font: inherit; color: var(--text); background: rgba(26, 18, 11, 0.8); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; direction: ltr; }
+      #loading .group { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--dim); }
+      #loading .group > span { min-width: 92px; }
+      #loading .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      #loading .actions .go { margin-top: 0; }
       #loading .msg { color: var(--dim); font-size: 14px; min-height: 1.4em; font-variant-numeric: tabular-nums; }
       #loading .keys { color: var(--dim); font-size: 12px; opacity: 0.8; }
       #loading.err .msg { color: var(--bad); white-space: pre-wrap; }
@@ -49,6 +70,7 @@
       /* touch controls (src/core/touch.ts): shown on phones/tablets once the game has started */
       #ui > #touch { position: absolute; inset: 0; pointer-events: none; display: none; }
       html.touch.playing #ui > #touch { display: block; }
+      html:not(.playing) #hud, html:not(.playing) #msg, html:not(.playing) #help { visibility: hidden; }
       html.touch #help, html.touch #loading .keys { display: none; }
       #touch button { pointer-events: auto; touch-action: none; font: 600 16px/1 "Segoe UI", Tahoma, system-ui, sans-serif; color: var(--text); background: rgba(24, 17, 11, 0.55); border: 1px solid var(--line); border-radius: 12px; padding: 0; -webkit-user-select: none; user-select: none; }
       #touch button.down { background: rgba(226, 161, 92, 0.8); color: var(--ink); }
@@ -105,9 +127,21 @@
           <button data-lang="ar">العربية</button>
           <button data-lang="en">English</button>
         </div>
-        <h3 data-i="start.car">Choose your car</h3>
-        <div class="cars"></div>
-        <button class="go" disabled data-i="start.go">Start</button>
+        <div class="tabs">
+          <button data-tab="car" class="on" data-i="lobby.tab.car">Car</button>
+          <button data-tab="mode" data-i="lobby.tab.mode">Mode</button>
+          <button data-tab="world" data-i="lobby.tab.world">World</button>
+        </div>
+        <section data-pane="car">
+          <div class="cars"></div>
+          <div class="stats"></div>
+        </section>
+        <section data-pane="mode" hidden><div class="modes"></div></section>
+        <section data-pane="world" hidden><div class="worldopts"></div></section>
+        <div class="actions">
+          <button class="go" disabled data-i="start.go">Start</button>
+          <button class="opt" data-act="settings" data-i="lobby.settings">Settings</button>
+        </div>
         <div class="msg">loading…</div>
         <div class="keys" data-i="start.keys"></div>
       </div>

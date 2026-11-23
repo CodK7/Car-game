@@ -1,0 +1,23 @@
+{
+  "_doc": "Collision + damage model (src/vehicle/damage.ts, src/vehicle/vehicleSim.ts obstacleContacts). Impact speed = closing speed along the contact normal at the first moment of contact (m/s). ASSUMPTION: all values tuned by feel against these anchors: a 10 km/h parking bump leaves no damage, a 50 km/h wall hit wrecks the front (~70%) and costs ~40% engine power, a 1.5 m drop onto the belly bends the underbody a little.",
+  "contact": { "stiffness": 1200000, "dampingRatio": 0.55, "maxPen_m": 0.5, "friction": 0.45, "bumperHeight_m": 0.55 },
+  "impact": {
+    "minSpeed": 2.8,
+    "refSpeed": 14,
+    "exponent": 1.5,
+    "hardness": { "solid": 1.0, "tree": 0.8, "pole": 0.55, "fence": 0.35, "ground": 0.5 },
+    "groundMinSpeed": 4.5,
+    "wheelSlamMinSpeed": 3.2
+  },
+  "effects": {
+    "enginePowerLossMax": 0.45,
+    "frontToEngine": 0.6,
+    "radiatorHeatMult": 2.5,
+    "steerPullMaxDeg": 3.5,
+    "cornerToSteer": 0.5,
+    "suspSagMax": 0.3,
+    "camberMaxDeg": 7
+  },
+  "visual": { "dentRadius_m": 0.75, "dentDepthMax_m": 0.22, "dentNoise": 0.35, "glassCrackAt": 0.55 },
+  "repair": { "costPerPercent": 18 }
+}

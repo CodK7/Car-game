@@ -3,10 +3,10 @@ import presets from '../config/quality.json';
 import { P, QualityName } from '../core/params';
 
 export type Quality = typeof presets.low;
-export type PresetName = 'low' | 'medium' | 'high' | 'ultra' | 'legendary';
+export type PresetName = 'low' | 'medium' | 'high' | 'ultra' | 'legendary' | 'rage9';
 /** presets Auto may step through; Ultra and Legendary are manual only (powerful GPUs) */
 const ORDER: PresetName[] = ['low', 'medium', 'high'];
-export const PRESET_NAMES: PresetName[] = ['low', 'medium', 'high', 'ultra', 'legendary'];
+export const PRESET_NAMES: PresetName[] = ['low', 'medium', 'high', 'ultra', 'legendary', 'rage9'];
 
 export class QualityManager {
   name: PresetName;

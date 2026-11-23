@@ -7,6 +7,11 @@ import presets from '../config/vehicles.json';
 import { TyreSpec, TyreState, tyreForce, tyreState } from './tyre';
 import { newWheelSink, stepSink, WheelSink } from '../sand/sink';
 import type { DeformGrid } from '../sand/deformGrid';
+import { Damage, DAMAGE, Hardness } from './damage';
+
+/** static obstacle for chassis collisions (circle in plan view); `top` = absolute top height if low enough to clear */
+export interface Obstacle { x: number; z: number; r: number; top?: number; hard?: Hardness }
+export interface ObstacleSource { near(x: number, z: number, r: number, out: Obstacle[]): void }
 
 export interface SimGround {
   heightAt(x: number, z: number): number;
@@ -16,6 +21,10 @@ export interface SimGround {
 export interface AxleSusp {
   travel: number; spring: number; bump: number; rebound: number; antiRoll: number; bumpStop: number;
   leaf?: boolean; leafFriction?: number;
+  /** digressive damper: above `knee` (m/s) the damping slope drops to `highFrac` (blow-off valving) */
+  knee?: number; highFrac?: number;
+  /** hydraulic bump-stop damping (N·s/m) inside the last 15% of bump travel */
+  bsDamp?: number;
 }
 
 export interface VehicleSpec {
@@ -191,6 +200,21 @@ export class VehicleSim {
   extPoint = new Vector3();
   extActive = false;
   private bodyContact: boolean[] = [];
+  /** collision + damage (src/vehicle/damage.ts) */
+  damage = new Damage();
+  /** static obstacles (buildings, trees, poles) and the map fence: |x|,|z| <= bounds */
+  obstacles: ObstacleSource | null = null;
+  bounds: number | null = null;
+  /** footprint geometry (body frame) for collisions and damage zones */
+  geo = { halfW: 1, zFront: -2, zRear: 2, yTop: 1, yBump: 0 };
+  private obsBuf: Obstacle[] = [];
+  private touching = new Set<string>();
+  private touchingNext = new Set<string>();
+  private wheelSlam = [false, false, false, false];
+  private pending = new Map<string, { p: Vector3; n: Vector3; v: number; hard: Hardness }>();
+  private lastHit = new Map<string, number>();
+  /** obstacle contact force this step (N), for audio/tests */
+  obstacleLoad = 0;
 
   constructor(spec: VehicleSpec, readonly ground: SimGround) {
     this.spec = spec;
@@ -235,6 +259,7 @@ export class VehicleSim {
     ];
     this.bodyPoints = pts.map((p) => new Vector3(p[0], p[1], p[2]));
     this.bodyContact = this.bodyPoints.map(() => false);
+    this.geo = { halfW: b.width / 2, zFront, zRear, yTop, yBump: -spec.cgHeight + DAMAGE.contact.bumperHeight_m };
     this.engineOmega = (spec.engine.idleRpm * Math.PI) / 30;
   }
 
@@ -323,7 +348,7 @@ export class VehicleSim {
     }
     const boostF = 1;
     const brake = e.engineBrakeNm * Math.min(1, rpm / e.limiterRpm);
-    return T * boostF * this.powerFactor * thr - brake * (1 - thr) - e.frictionNm * Math.min(1, rpm / 1000);
+    return T * boostF * this.powerFactor * this.damage.powerMult * thr - brake * (1 - thr) - e.frictionNm * Math.min(1, rpm / 1000);
   }
 
   step(dt: number): void {
@@ -347,6 +372,11 @@ export class VehicleSim {
       this.wheels[0].steer = sgn * (d > 0 ? outer : inner);
       this.wheels[1].steer = sgn * (d > 0 ? inner : outer);
     } else this.wheels[0].steer = this.wheels[1].steer = 0;
+    // bent steering / knocked-out toe pulls to one side
+    if (this.damage.steerPull) {
+      this.wheels[0].steer += this.damage.steerPull;
+      this.wheels[1].steer += this.damage.steerPull;
+    }
 
     this.force.set(0, -G * this.mass, 0);
     this.torque.set(0, 0, 0);
@@ -420,6 +450,7 @@ export class VehicleSim {
 
     // ---- chassis-ground contacts ----
     this.bodyContacts();
+    this.obstacleContacts();
 
     // ---- aero ----
     const v2 = this.vel.lengthSq();
@@ -543,14 +574,25 @@ export class VehicleSim {
     w.loose = this.ground.looseAt(w.point.x, w.point.z);
     const su = w.susp;
     const vc = (w.comp - w.compPrev) / dt;
-    let F = su.spring * w.comp + (vc > 0 ? su.bump : su.rebound) * vc;
+    const wi = this.wheels.indexOf(w);
+    const cd = vc > 0 ? su.bump : su.rebound;
+    const av = Math.abs(vc), kn = su.knee ?? Infinity;
+    const fd = av <= kn ? cd * vc : Math.sign(vc) * cd * (kn + (su.highFrac ?? 1) * (av - kn));
+    let F = su.spring * this.damage.springMult(wi) * w.comp + fd;
     if (su.leaf && su.leafFriction) F += su.leafFriction * Math.tanh(vc / 0.02);
     const bs0 = w.travel * 0.85;
     if (w.comp > bs0) {
       const x = w.comp - bs0;
       F += su.bumpStop * x * (x / (w.travel * 0.15));
+      if (su.bsDamp && vc > 0) F += su.bsDamp * vc * Math.min(1, x / (w.travel * 0.05));
     }
     if (over > 0) F += su.bumpStop * 2 * over + 8000 * Math.max(vc, 0);
+    // slamming through the bump stop bends the corner (hard landings)
+    const slam = over > 0 && vc > DAMAGE.impact.wheelSlamMinSpeed;
+    if (slam && !this.wheelSlam[wi]) {
+      this.damage.impact({ x: w.mount.x, y: this.geo.yBump - 0.3, z: w.mount.z }, { x: 0, y: 1, z: 0 }, vc, 'ground', this.time, this.geo, DAMAGE.impact.wheelSlamMinSpeed);
+    }
+    this.wheelSlam[wi] = slam;
     w.load = Math.max(0, F);
   }
 
@@ -637,7 +679,7 @@ export class VehicleSim {
       const pFrac = Math.max(0, (this.engineTorque * this.engineOmega) / pMax);
       const air = 0.4 + 0.6 * Math.min(1, Math.abs(this.speed) / 20);
       const amb = th.ambientC;
-      let dT = pFrac * th.heatPerSecFull - th.coolPerSec * Math.max(0, this.engineTempC - th.normalC) * air;
+      let dT = pFrac * th.heatPerSecFull * this.damage.heatMult - th.coolPerSec * Math.max(0, this.engineTempC - th.normalC) * air;
       if (this.engineTempC < th.normalC) dT += 0.05 * (1 + pFrac); // warm-up towards the thermostat
       this.engineTempC = Math.max(amb, this.engineTempC + dT * dt);
       this.powerFactor = 1 - th.derateMax * smooth(th.derateStartC, th.derateFullC, this.engineTempC);
@@ -831,6 +873,7 @@ export class VehicleSim {
       const P = tmpA.copy(this.bodyPoints[i]).applyMatrix3(this.R).add(this.pos);
       const h = this.groundTop(P.x, P.z);
       const pen = h - P.y;
+      const wasTouching = this.bodyContact[i];
       this.bodyContact[i] = pen > 0;
       if (pen <= 0) continue;
       const e = 0.25;
@@ -842,6 +885,7 @@ export class VehicleSim {
       const vn = v.dot(n);
       const Fn = Math.max(0, kB * Math.min(pen, 0.3) - cB * vn);
       total += Fn;
+      if (!wasTouching && -vn > DAMAGE.impact.groundMinSpeed) this.bodyImpact(this.bodyPoints[i], n, -vn, 'ground', DAMAGE.impact.groundMinSpeed);
       const vt = v.addScaledVector(n, -vn);
       const vtl = vt.length();
       const loose = this.ground.looseAt(P.x, P.z);
@@ -851,6 +895,99 @@ export class VehicleSim {
       this.applyForce(F, tmpC.copy(P));
     }
     this.bodyContactLoad = total;
+  }
+
+  /** record an impact at a body-frame point with a world push direction (into the car) */
+  private bodyImpact(pBody: Vector3, nWorld: Vector3, v: number, hard: Hardness, minSpeed?: number): void {
+    const nb = tmpB2.copy(nWorld).applyMatrix3(tmpR2.copy(this.R).transpose());
+    this.damage.impact(pBody, nb, v, hard, this.time, this.geo, minSpeed);
+  }
+
+  /** Chassis vs static obstacles (circles) and the map fence (square walls): penalty spring-damper on the body footprint. */
+  private obstacleContacts(): void {
+    this.obstacleLoad = 0;
+    if (!this.obstacles && this.bounds == null) return;
+    const C = DAMAGE.contact, g = this.geo;
+    const hl = (g.zRear - g.zFront) / 2;
+    const c0 = (g.zFront + g.zRear) / 2;
+    const fl = Math.hypot(this.fwd.x, this.fwd.z) || 1;
+    const ux = this.fwd.x / fl, uz = this.fwd.z / fl; // forward (horizontal) = body -z
+    const rx = -uz, rz = ux; // right (horizontal) = body +x
+    const cx = this.pos.x - ux * c0, cz = this.pos.z - uz * c0;
+    const k = C.stiffness, c = 2 * C.dampingRatio * Math.sqrt(k * this.mass);
+    const next = this.touchingNext;
+    next.clear();
+    const pend = this.pending;
+    pend.clear();
+    const push = (key: string, a: number, b: number, nx: number, nz: number, pen: number, hard: Hardness, group = key) => {
+      // a/b = contact point along forward/right from the footprint centre; n = horizontal world push into the car
+      const pb = tmpP2.set(b, g.yBump, c0 - a);
+      const P = tmpC2.copy(pb).applyMatrix3(this.R).add(this.pos);
+      const n = tmpN2.set(nx, 0, nz);
+      const r = tmpV.copy(P).sub(this.pos);
+      const v = tmpV2.copy(this.angVel).cross(r).add(this.vel);
+      const vn = v.dot(n);
+      const Fn = Math.max(0, k * Math.min(pen, C.maxPen_m) - c * vn);
+      const vt = v.addScaledVector(n, -vn);
+      const vtl = vt.length();
+      const F = tmpV3.copy(n).multiplyScalar(Fn);
+      if (vtl > 1e-4) F.addScaledVector(vt, (-C.friction * Fn) / Math.max(vtl, 0.3));
+      this.applyForce(F, P);
+      this.obstacleLoad += Fn;
+      next.add(key);
+      // one impact per obstacle (or per fence side) per step: several footprint corners hitting the same wall count once
+      if (!this.touching.has(key) && vn < 0 && this.time - (this.lastHit.get(group) ?? -9) > 0.4) {
+        const p = pend.get(group);
+        if (!p || -vn > p.v) pend.set(group, { p: pb.clone(), n: n.clone(), v: -vn, hard });
+      }
+    };
+    if (this.obstacles) {
+      const buf = this.obsBuf;
+      buf.length = 0;
+      this.obstacles.near(cx, cz, hl + 10, buf);
+      const bottom = this.pos.y - this.spec.cgHeight + this.spec.body.groundClearance;
+      for (const o of buf) {
+        if (o.top !== undefined && bottom > o.top) continue;
+        const dx = o.x - cx, dz = o.z - cz;
+        const a = dx * ux + dz * uz, b = dx * rx + dz * rz;
+        if (Math.abs(a) > hl + o.r || Math.abs(b) > g.halfW + o.r) continue;
+        const ca = Math.max(-hl, Math.min(hl, a)), cb = Math.max(-g.halfW, Math.min(g.halfW, b));
+        let na: number, nb: number, pen: number, pa: number, pw: number;
+        if (ca === a && cb === b) {
+          // centre inside the footprint: push out along the shallower axis, contact on that face
+          const da = hl - Math.abs(a), dw = g.halfW - Math.abs(b);
+          if (da < dw) { na = -(Math.sign(a) || 1); nb = 0; pen = da + o.r; pa = (Math.sign(a) || 1) * hl; pw = b; }
+          else { na = 0; nb = -(Math.sign(b) || 1); pen = dw + o.r; pa = a; pw = (Math.sign(b) || 1) * g.halfW; }
+        } else {
+          const ea = ca - a, eb = cb - b;
+          const d = Math.hypot(ea, eb);
+          pen = o.r - d;
+          if (pen <= 0) continue;
+          na = ea / d; nb = eb / d;
+          pa = ca; pw = cb;
+        }
+        const key = Math.round(o.x * 2) + ',' + Math.round(o.z * 2);
+        push(key, pa, pw, na * ux + nb * rx, na * uz + nb * rz, pen, o.hard ?? 'solid');
+      }
+    }
+    const B = this.bounds;
+    if (B != null) {
+      for (let i = 0; i < 6; i++) {
+        const a = i < 2 ? hl : i < 4 ? -hl : 0;
+        const b = i % 2 ? g.halfW : -g.halfW;
+        const px = cx + ux * a + rx * b, pz = cz + uz * a + rz * b;
+        if (px > B) push('wx+' + i, a, b, -1, 0, px - B, 'fence', 'wx+');
+        else if (px < -B) push('wx-' + i, a, b, 1, 0, -B - px, 'fence', 'wx-');
+        if (pz > B) push('wz+' + i, a, b, 0, -1, pz - B, 'fence', 'wz+');
+        else if (pz < -B) push('wz-' + i, a, b, 0, 1, -B - pz, 'fence', 'wz-');
+      }
+    }
+    for (const [gk, p] of pend) {
+      this.lastHit.set(gk, this.time);
+      this.bodyImpact(p.p, p.n, p.v, p.hard);
+    }
+    this.touchingNext = this.touching;
+    this.touching = next;
   }
 
   /** True when the vehicle is beached: belly carrying load, wheels dug in, not moving. */
@@ -873,6 +1010,11 @@ const tmpR = new Matrix3();
 const tmpA = new Vector3();
 const tmpB = new Vector3();
 const tmpQ = new Quaternion();
+const tmpB2 = new Vector3();
+const tmpR2 = new Matrix3();
+const tmpP2 = new Vector3();
+const tmpC2 = new Vector3();
+const tmpN2 = new Vector3();
 const CV0 = [0, 0];
 const CV1 = [0, 0];
 const JM: number[][] = [0, 1, 2, 3].map(() => new Array(6).fill(0));

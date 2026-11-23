@@ -143,9 +143,9 @@ export class SettingsUi {
     const isFull = !!(d.fullscreenElement || d.webkitFullscreenElement);
     const scale = s.scale || this.app.quality.q.renderScale;
     let h = `<h2><span>${t('set.title')}</span>${btn('close', '✕')}</h2>`;
-    h += `<h3>${t('set.quality')}</h3><div class="row">${(['auto', 'low', 'medium', 'high', 'ultra', 'legendary'] as const).map((q) => btn('quality:' + q, t('set.q.' + q), s.quality === q)).join('')}</div>`;
+    h += `<h3>${t('set.quality')}</h3><div class="row">${(['auto', 'low', 'medium', 'high', 'ultra', 'legendary', 'rage9'] as const).map((q) => btn('quality:' + q, t('set.q.' + q), s.quality === q)).join('')}</div>`;
     if (s.quality === 'auto') h += `<div class="note">${t('set.autoNow', t('set.q.' + this.app.quality.name))}</div>`;
-    if (s.quality === 'ultra' || s.quality === 'legendary') h += `<div class="note warn">${t('set.heavy')}</div>`;
+    if (s.quality === 'ultra' || s.quality === 'legendary' || s.quality === 'rage9') h += `<div class="note warn">${t('set.heavy')}</div>`;
     h += `<h3>${t('set.fps')}</h3><div class="row">${FPS_OPTIONS.map((f) => btn('fps:' + f, f ? String(f) : t('set.noLimit'), s.fpsCap === f)).join('')}</div>`;
     h += `<h3>${t('set.res')}</h3><div class="row">${btn('scaleAuto', t('set.q.auto'), s.scale === 0)}<input type="range" data-s="scale" min="${SCALE.min}" max="${SCALE.max}" step="${SCALE.step}" value="${scale}"><span class="val" dir="ltr">${this.scaleText()}</span></div>`;
     h += `<div class="note">${t('set.resNote')}</div>`;

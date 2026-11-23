@@ -163,6 +163,33 @@ export class SandSpray {
     }
   }
 
+  /** One-shot cloud (crash dust / debris, sand kicked up by a hard landing) at a world point. */
+  burst(x: number, y: number, z: number, n: number, speed: number): void {
+    const P = cfg.particles;
+    if (this.budget <= 0) return;
+    const r = this.rnd;
+    n = Math.min(n, 160, this.budget);
+    const P0 = this.p0.array as Float32Array, V0 = this.v0.array as Float32Array, S = this.sz.array as Float32Array;
+    for (let i = 0; i < n; i++) {
+      const k = this.head;
+      this.head = (this.head + 1) % this.budget;
+      const a = r() * Math.PI * 2, sp = speed * (0.3 + r() * 0.9);
+      P0[k * 4] = x + (r() - 0.5) * 0.6;
+      P0[k * 4 + 1] = y + r() * 0.4;
+      P0[k * 4 + 2] = z + (r() - 0.5) * 0.6;
+      P0[k * 4 + 3] = this.now + r() * 0.05;
+      V0[k * 4] = Math.cos(a) * sp;
+      V0[k * 4 + 1] = (0.5 + r()) * speed * 0.6;
+      V0[k * 4 + 2] = Math.sin(a) * sp;
+      V0[k * 4 + 3] = P.life_s[1] * (0.8 + r() * 0.8);
+      S[k * 2] = P.size_m[1] * (0.6 + r() * 1.2);
+      S[k * 2 + 1] = r();
+      if (k < this.dirtyLo) this.dirtyLo = k;
+      if (k > this.dirtyHi) this.dirtyHi = k;
+      this.spawned++;
+    }
+  }
+
   update(now: number): void {
     this.now = now;
     this.mat.uniforms.uNow.value = now;

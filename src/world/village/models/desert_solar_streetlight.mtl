@@ -1,0 +1,19 @@
+# Materials for Desert_Solar_Streetlight
+newmtl Pole_Grey
+Kd 0.450 0.480 0.500
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Solar_Blue
+Kd 0.140 0.260 0.480
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Lamp_Warm
+Kd 0.980 0.880 0.550
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+

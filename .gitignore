@@ -20,3 +20,7 @@ public/local/*
 
 # Shareable zip built by `npm run share`
 release/
+
+# Source car models and reference images (third-party, local only): see Assets/README.md
+Assets/*
+!Assets/README.md

@@ -128,6 +128,7 @@ export class AudioSystem {
   private shots: { src: AudioBufferSourceNode; end: number }[] = [];
   private remotes = new Map<string, Remote>();
   private prevBody = 0;
+  private prevImpact = -1;
   private prevS: number[] = [];
   private t = 0;
   private vehKey = '';
@@ -418,6 +419,13 @@ export class AudioSystem {
     const body = sim.bodyContactLoad;
     if (body > s.impactMinN && this.prevBody < s.impactMinN * 0.5) this.oneShot(this.bufImpact, body / 20000);
     this.prevBody = body;
+    // crashes (obstacles, fence, hard landings): metal crunch scaled by the damage severity
+    const li = sim.damage.lastImpact;
+    if (li.time !== this.prevImpact && li.time >= 0) {
+      this.prevImpact = li.time;
+      this.oneShot(this.bufBottom, 0.5 + li.severity, 0.6 + 0.2 * Math.random());
+      this.oneShot(this.bufImpact, 0.4 + li.severity);
+    }
     sim.wheels.forEach((w, i) => {
       const prev = this.prevS[i] ?? w.s;
       const v = (prev - w.s) / Math.max(dt, 1e-3);

@@ -48,6 +48,8 @@ export interface DashState {
   kmh: number; rpm: number; redline: number; limiter: number;
   gear: string; auto: boolean;
   mode: string; lock: string; psi: number; sinkCm: number; beached: boolean; tempC: number;
+  /** overall damage 0..1 (hidden while 0) */
+  dmg?: number;
 }
 
 export class DashHud {
@@ -132,6 +134,7 @@ export class DashHud {
       `<b>${s.psi.toFixed(0)}</b><span>psi</span>` +
       `<b class="${sinkCls}">${s.sinkCm.toFixed(0)}</b><span>${t('hud.sink')} ${t('hud.cm')}</span>` +
       `<b class="${tempCls}">${s.tempC.toFixed(0)}°</b><span>${t('hud.temp')}</span>` +
+      (s.dmg ? `<b class="${s.dmg > 0.5 ? 'bad' : s.dmg > 0.2 ? 'warn' : ''}">${Math.round(s.dmg * 100)}%</b><span>${t('hud.dmg')}</span>` : '') +
       (s.beached ? `<b class="bad" style="grid-column:1/3;text-align:center">${t('hud.beached')}</b>` : '');
     this.setText('side', this.side, side, true);
     this.setText('extra', this.extraEl, extra.replace(/^\n/, ''), true);

@@ -1,0 +1,37 @@
+# Materials for Desert_Gas_Station_Grocery
+newmtl Shop_Wall
+Kd 0.900 0.880 0.830
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Canopy_Green
+Kd 0.120 0.480 0.340
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Canopy_White
+Kd 0.950 0.950 0.950
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Pump_Red
+Kd 0.780 0.200 0.180
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Glass_Dark
+Kd 0.160 0.220 0.260
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Concrete_Pad
+Kd 0.620 0.620 0.600
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+

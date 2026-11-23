@@ -33,5 +33,11 @@
     "paint": "#efede6",
     "model": { "url": "local/lc100.glb", "yOffset": 0.0, "pitchDeg": 0.0, "fitWheelbase": true, "eye": [-0.45, 1.05, 0.18], "hideFallback": true, "wheels": true },
     "wheel": { "style": "multispoke", "spokes": 6, "rim": "#b9bcbf", "face": "#b9bcbf", "lip": "#cfd1d3" }
+  },
+  "lc76": {
+    "base": "patrol",
+    "paint": "#f1efe9",
+    "model": { "url": "local/lc76.glb", "yOffset": 0.0, "pitchDeg": 0.0, "fitWheelbase": true, "eye": [-0.4, 1.12, 0.3], "hideFallback": true, "wheels": true },
+    "wheel": { "style": "multispoke", "spokes": 6, "rim": "#b9bcbf", "face": "#b9bcbf", "lip": "#cfd1d3" }
   }
 }

@@ -30,6 +30,7 @@ uniform vec2 uFade; // instance distance fade start/end (m); y = 0 disables
 varying vec3 vWorld;
 varying vec3 vN;
 varying vec3 vCol;
+varying vec3 vObj;
 #ifdef USE_ALBEDO_MAP
 varying vec2 vUv;
 #endif
@@ -37,6 +38,7 @@ void main() {
   #ifdef USE_ALBEDO_MAP
     vUv = uv;
   #endif
+  vObj = position;
   vec4 lp = vec4(position, 1.0);
   vec3 n = normal;
   #ifdef USE_INSTANCING
@@ -73,9 +75,13 @@ uniform float uGloss;
 uniform float uEmissive;
 uniform float uOpacity;
 uniform float uRecv;
+// sand dust on vehicles: x = amount 0..1, y = ground height under the car (world), z = body height
+uniform vec4 uDirt;
+uniform vec3 uDirtCol;
 varying vec3 vWorld;
 varying vec3 vN;
 varying vec3 vCol;
+varying vec3 vObj;
 #ifdef USE_ALBEDO_MAP
 uniform sampler2D uMap;
 varying vec2 vUv;
@@ -87,17 +93,28 @@ void main() {
   #ifdef USE_ALBEDO_MAP
     albedo *= texture2D(uMap, vUv).rgb;
   #endif
+  float gloss = uGloss;
+  if (uDirt.x > 0.0) {
+    // dust settles low on the body and on upward faces; blotchy in object space so it sticks to the car
+    float hgt = clamp((vWorld.y - uDirt.y) / uDirt.z, 0.0, 1.0);
+    vec3 q = floor(vObj * 9.0);
+    float n = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float d = uDirt.x * ((1.0 - smoothstep(0.05, 0.8, hgt)) + 0.35 * max(N.y, 0.0)) * (0.7 + 0.6 * n);
+    d = clamp(d, 0.0, 0.85);
+    albedo = mix(albedo, uDirtCol, d);
+    gloss *= 1.0 - d;
+  }
   float NL = max(dot(N, uSunDir), 0.0);
   float sh = terrainShadow(vWorld);
   if (uRecv > 0.5) sh *= objShadow(vWorld + N * 0.05);
   vec3 amb = mix(uGroundAmb, uSkyAmb, N.y * 0.5 + 0.5);
   vec3 col = albedo * (uSunColor * NL * sh + amb);
-  if (uGloss > 0.0) {
+  if (gloss > 0.0) {
     vec3 V = normalize(cameraPosition - vWorld);
     vec3 H = normalize(V + uSunDir);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-    col += uSunColor * pow(max(dot(N, H), 0.0), 120.0) * uGloss * 2.5 * sh * NL;
-    col = mix(col, skyColor(reflect(-V, N)), fres * uGloss * 0.6);
+    col += uSunColor * pow(max(dot(N, H), 0.0), 120.0) * gloss * 2.5 * sh * NL;
+    col = mix(col, skyColor(reflect(-V, N)), fres * gloss * 0.6);
   }
   col += albedo * uEmissive;
   col = applyFog(col, vWorld);
@@ -119,6 +136,8 @@ export function objMaterial(o: ObjMatOpts = {}): THREE.ShaderMaterial {
       uRecv: { value: o.receiveShadow ? 1 : 0 },
       uFade: { value: new THREE.Vector2(o.fade?.[0] ?? 0, o.fade?.[1] ?? 0) },
       uMap: { value: o.map ?? null },
+      uDirt: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uDirtCol: { value: new THREE.Vector3(0.62, 0.4, 0.22) },
     },
     defines: o.map ? { USE_ALBEDO_MAP: '' } : {},
     vertexShader: VERT,

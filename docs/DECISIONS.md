@@ -219,6 +219,17 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 - **U8.4 Evidence kept as small JPGs** (`docs/evidence/u8_*_front.jpg`) so the public repo carries little of the third-party look.
 - **U8.5 New devDeps**: `@gltf-transform/core|functions|extensions@4`, `assimpjs` (build tools only, not shipped).
 
+## U9 — fence, lobby, suspension + damage, RAGE 9, village, LC76 (2026-11-23)
+
+- **U9.1 Fence 60 m inside the DEM edge** with invisible `bounds` walls in the physics; the visible map beyond it is synthetic dunes (not real data), only scenery.
+- **U9.2 Damage is arcade-realistic, not crash-sim**: penalty contacts + zone damage + vertex dents, no soft-body. ASSUMPTION: all `damage.json` values are tuned by feel against three anchors (10 km/h bump = 0, 50 km/h wall ≈ 70 % front and −40 % power, 1.5 m belly drop = small underbody damage).
+- **U9.3 Suspension retune**: ASSUMPTION: anti-roll, spring and damper values (and the digressive knee 0.35 m/s, high-speed fraction 0.45) are chosen for visible body roll and calm landings, not taken from spec sheets.
+- **U9.4 Dust build-up rate** `dt·(min(1,v/20)·0.004 + spin·0.006)`: ASSUMPTION, set so a few minutes of dune driving gives a clearly dusty car.
+- **U9.5 "Replace the village"**: the user's pack has buildings only (no terrain/map), so only the buildings changed; placement still follows the OSM buildings, roads and camps. Asset provenance: the user's own pack (README_AR.txt in `src/world/village/`), committed with the game.
+- **U9.6 Cars**: the LC76 GLB is used (local only, like U8). Its wheelbase/track/length come from the model, which is shorter than the real 3180 mm pickup (ASSUMPTION in the preset). Not imported: LC200 (broken scale and layout) and GMC Typhoon (heavy game rip, 99 materials). Both stay in `Assets/cars` for later.
+- **U9.7 RAGE 9** is manual-only and never chosen by Auto: 1.3 FPS on the UHD 630 (floor GPU), so it only makes sense on a strong discrete GPU (unverified there).
+- **U9.8 Lobby "Multiplayer"** reloads with `?mp&server=…` instead of connecting live, so the existing MP start path stays the single code path.
+
 ## Autonomous decisions (overnight run, no user available)
 
 1. Tool versions: Three.js 0.170, Vite 8, TypeScript 7, Vitest 5 (installed today's stable versions).

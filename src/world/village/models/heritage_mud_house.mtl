@@ -1,0 +1,25 @@
+# Materials for Heritage_Mud_House
+newmtl Mud_Wall
+Kd 0.760 0.560 0.360
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Mud_Dark
+Kd 0.620 0.430 0.260
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Wood_Door
+Kd 0.280 0.160 0.090
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+
+newmtl Window_Dark
+Kd 0.140 0.120 0.110
+Ks 0.050 0.050 0.050
+Ns 10.0
+d 1.0
+

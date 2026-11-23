@@ -13,6 +13,7 @@ import { Sky } from './world/sky';
 import { RoadNet } from './world/roadNet';
 import { buildRoads } from './world/roads';
 import { Props } from './world/props';
+import { MapEdge } from './world/edge';
 import { TerrainShadowBaker } from './world/shadowBake';
 import worldCfg from './config/world.json';
 import { DriveSession } from './game/driveSession';
@@ -43,6 +44,7 @@ export class App {
   sky!: Sky;
   roads!: RoadNet;
   props!: Props;
+  edge!: MapEdge;
   shadowBaker!: TerrainShadowBaker;
   fly!: FlyCam;
   drive: DriveSession | null = null;
@@ -100,6 +102,8 @@ export class App {
     this.scene.add(buildRoads(this.assets.osm, this.assets.data));
     this.props = new Props(this.assets.data, this.roads, this.assets.osm, q);
     this.scene.add(this.props.group);
+    this.edge = new MapEdge(this.assets.data);
+    this.scene.add(this.edge.group);
     this.shadowBaker = new TerrainShadowBaker(this.assets.data, q.terrainShadowRes);
 
     const sp = worldCfg.spawn;
@@ -114,6 +118,7 @@ export class App {
       this.vehName = veh;
       this.drive = new DriveSession(this.assets.data, this.terrain, this.camera, q, veh, { x: sx, z: sz, heading: P.heading ?? sp.heading_deg }, (sim, kind, paint) => (P.box ? null : buildBody(sim.spec, kind, paint)));
       this.scene.add(this.drive.group);
+      this.drive.setWorld(this.props, this.edge.bounds);
       this.game = new Game(this.drive, this.scene, this.renderer, this.tod, (n) => (this.vehName = n));
       if (P.mp) {
         this.net = new NetClient(P.server || `ws://${location.hostname || 'localhost'}:8787`, this.drive, this.audio, this.drive.bodyFactory);
@@ -142,7 +147,7 @@ export class App {
     tun('Time of day', this.tod, 'windDirDeg', 0, 360, 1);
     tun('Time of day', this.tod, 'exposureBias', 0.3, 2.5, 0.01);
     tun('Time of day', this.tod, 'hazeScale', 0, 6, 0.05);
-    tun('Quality', this.quality, 'name', ['low', 'medium', 'high', 'ultra', 'legendary'], undefined, undefined, (v) => {
+    tun('Quality', this.quality, 'name', ['low', 'medium', 'high', 'ultra', 'legendary', 'rage9'], undefined, undefined, (v) => {
       this.quality.auto = false;
       this.quality.name = '' as any;
       this.quality.set(v);
@@ -274,6 +279,7 @@ export class App {
     this.sky.mesh.position.copy(this.camera.position);
     this.terrain.update(this.camera);
     this.props.update(this.camera.position);
+    this.edge.update(this.camera.position);
     this.shadowBaker.update(this.renderer, this.tod.version);
     this.renderer.info.reset();
     this.shadows.update(this.renderer, this.scene, this.camera);

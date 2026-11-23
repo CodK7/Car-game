@@ -116,11 +116,37 @@
         "skip": 0.35,
         "max": 9000
       }
+    },
+    "village": {
+      "_doc": "Village pack (src/world/village.ts): houses use heritage_mud_house, a share become watchtowers; mosques sit nearest the town centre; a gas station on the main road; solar street lights along residential streets; one telecom tower on the highest dune; each camp gets izbah tents.",
+      "houseScale": [
+        0.9,
+        1.25
+      ],
+      "towerFrac": 0.06,
+      "mosques": 2,
+      "lightSpacing_m": 45,
+      "lightOffset_m": 6,
+      "lightMax": 2500,
+      "izbahsPerCamp": 2,
+      "izbahRadius_m": 14,
+      "towerSearchStep_m": 120
     }
   },
   "roads": {
     "trackWidth_m": 3.4,
     "pavedWidth_m": 6.5,
     "step_m": 6
+  },
+  "fence": {
+    "_doc": "Map boundary: a wire fence |x|,|z| <= data.half - inset_m (VehicleSim walls + mesh in src/world/edge.ts); beyond it synthetic dunes run to outerRadius_m so the map never ends in a void.",
+    "inset_m": 60,
+    "postSpacing_m": 6,
+    "postHeight_m": 1.6,
+    "wires": 4,
+    "outerRadius_m": 36000,
+    "duneWavelength_m": 900,
+    "duneHeight_m": 55,
+    "blend_m": 1500
   }
 }

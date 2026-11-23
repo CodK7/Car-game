@@ -46,7 +46,7 @@ export function maxDpr(mobile = isMobileDevice()): number {
 /** Clamp/repair any stored or edited settings object. */
 export function sanitize(s: Partial<Settings>, base: Settings = defaultSettings()): Settings {
   const out = { ...base };
-  if (s.quality && ['auto', 'low', 'medium', 'high', 'ultra', 'legendary'].includes(s.quality)) out.quality = s.quality;
+  if (s.quality && ['auto', 'low', 'medium', 'high', 'ultra', 'legendary', 'rage9'].includes(s.quality)) out.quality = s.quality;
   if (typeof s.fpsCap === 'number' && Number.isFinite(s.fpsCap)) out.fpsCap = s.fpsCap <= 0 ? 0 : Math.min(Math.max(Math.round(s.fpsCap), 15), 240);
   if (typeof s.scale === 'number' && Number.isFinite(s.scale)) out.scale = s.scale <= 0 ? 0 : Math.min(Math.max(s.scale, SCALE.min), SCALE.max);
   if (typeof s.showFps === 'boolean') out.showFps = s.showFps;
