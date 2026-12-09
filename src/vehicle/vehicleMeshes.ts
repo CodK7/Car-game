@@ -39,6 +39,8 @@ for (const [k, s] of Object.entries(PRESETS)) if (!k.startsWith('_')) KIND_BY_LA
 
 /** cockpit eye of a loaded imported model, per body kind (body frame) */
 const MODEL_EYE = new Map<string, THREE.Vector3>();
+/** bonnet camera of a loaded imported model that defines one, per body kind (body frame) */
+const MODEL_BONNET = new Map<string, THREE.Vector3>();
 
 function designFor(spec: VehicleSpec, kind?: string): { kind: string; d: Design } {
   const k = kind && DESIGNS[kind] ? kind : KIND_BY_LABEL[spec.label] && DESIGNS[KIND_BY_LABEL[spec.label]] ? KIND_BY_LABEL[spec.label] : 'patrol';
@@ -365,7 +367,7 @@ export function bodyLayout(s: VehicleSpec, kind?: string): BodyLayout {
     zScreenTop: S.zF + c.screenTop,
     // left-hand drive (Oman drives on the right)
     eyeCockpit: MODEL_EYE.get(k)?.clone() ?? new THREE.Vector3(-0.37, S.ground + eyeV, S.zF + uEye),
-    eyeBonnet: new THREE.Vector3(0, S.ground + S.topAt(0.9, 0) + 0.2, S.zF + 0.9),
+    eyeBonnet: MODEL_BONNET.get(k)?.clone() ?? new THREE.Vector3(0, S.ground + S.topAt(0.9, 0) + 0.2, S.zF + 0.9),
   };
 }
 
@@ -649,7 +651,13 @@ export function buildBody(spec: VehicleSpec, kindIn: string, paintHex?: string):
   emit(inner, { noShadow: true });
   g.userData.wheelStyle = { ...d.wheel, tread: 'at' } as WheelStyle;
   g.userData.kind = kind;
-  if (d.model) attachModel(g, spec, d.model, paint, (eye) => (eye ? MODEL_EYE.set(kind, eye) : MODEL_EYE.delete(kind)));
+  if (d.model)
+    attachModel(g, spec, d.model, paint, (eye, bonnet) => {
+      if (eye) MODEL_EYE.set(kind, eye);
+      else MODEL_EYE.delete(kind);
+      if (bonnet) MODEL_BONNET.set(kind, bonnet);
+      else MODEL_BONNET.delete(kind);
+    });
   return g;
 }
 

@@ -16,6 +16,8 @@ export interface ObstacleSource { near(x: number, z: number, r: number, out: Obs
 export interface SimGround {
   heightAt(x: number, z: number): number;
   looseAt(x: number, z: number): number;
+  /** optional surface friction factor (asphalt 1, kerb, grass, gravel < 1); multiplies the tyre's peak μ */
+  gripAt?(x: number, z: number): number;
 }
 
 export interface AxleSusp {
@@ -45,13 +47,23 @@ export interface VehicleSpec {
     torqueCurve: number[][]; turbo: { lag_s: number; naFrac: number; spoolRpm: number } | null;
     thermal?: { ambientC: number; normalC: number; heatPerSecFull: number; coolPerSec: number; derateStartC: number; derateFullC: number; derateMax: number };
   };
-  gearbox: { ratios: number[]; reverse: number; final: number; lowRange: number; shiftTime: number; autoUpRpm: number[]; autoDownRpm: number[]; clutchTorque: number; stallRpm: number; converterTR: number };
+  gearbox: {
+    ratios: number[]; reverse: number; final: number; lowRange: number; shiftTime: number; autoUpRpm: number[]; autoDownRpm: number[]; clutchTorque: number; stallRpm: number; converterTR: number;
+    /** 'auto' (default): torque converter + lock-up. 'sequential': dog-ring race box, no converter; the auto mode drives
+     *  the clutch itself (launch slip up to `launchRpm`, flat-shift ignition cut during `shiftTime`). */
+    type?: 'auto' | 'sequential'; launchRpm?: number;
+  };
   driveline: { efficiency: number; rearLocker: boolean; frontLocker: boolean; fwd?: boolean; modes?: DriveMode[]; /** traction control: throttle cut when driven-wheel slip exceeds `slip` (ratio), `gain` cut per unit excess */ tc?: { slip: number; gain: number; minSpeed: number };
     /** player car's state when it is spawned (drift setup: 2H with the rear locker in) */
-    start?: { mode?: DriveMode; rearLock?: boolean } };
-  brakes: { front: number; rear: number; handbrake: number };
+    start?: { mode?: DriveMode; rearLock?: boolean };
+    /** clutch-pack limited-slip diff on the driven axle: locking torque = preload + power|coast × |input torque| (Nm) */
+    lsd?: { preload: number; power: number; coast: number } };
+  /** abs: brake release when a wheel's slip ratio goes below -slip (above `minSpeed` m/s) */
+  brakes: { front: number; rear: number; handbrake: number; abs?: { slip: number; minSpeed: number } };
   steer: { maxDeg: number; speedReduce: number };
-  aero: { cdA: number; liftA: number };
+  /** cdA = drag coefficient × frontal area (m²). liftA = lift coefficient × area (m²): + lifts, − is downforce.
+   *  balance = share of the lift/downforce on the front axle (default: frontWeightFrac). */
+  aero: { cdA: number; liftA: number; balance?: number };
   /** needs an imported model from public/local (git-ignored): hidden in the shareable builds (Vite mode "share") */
   localOnly?: boolean;
 }
@@ -102,6 +114,10 @@ export class Wheel {
   slipSpeed = 0;
   groundSpeed = 0;
   loose = 0;
+  /** surface friction factor under the contact patch (SimGround.gripAt) */
+  surfGrip = 1;
+  /** ABS brake-pressure factor (1 = full pedal pressure reaches the caliper) */
+  absF = 1;
   fx = 0;
   fy = 0;
   pressurePsi: number;
@@ -165,11 +181,17 @@ export class VehicleSim {
   gear = 1; // -1 reverse, 0 neutral, 1..n
   autoGearbox = true;
   shiftTimer = 0;
+  /** direction of the shift in progress (+1 up, -1 down) */
+  shiftDir = 0;
   gearHold = 0;
   /** traction control enabled (only acts when the spec has driveline.tc) */
   tcOn = true;
   /** current TCS throttle factor (1 = no cut) */
   tcFactor = 1;
+  /** ABS enabled (only acts when the spec has brakes.abs) */
+  absOn = true;
+  /** aero load on the body this step (N, + = downforce) */
+  downforce = 0;
   clutchEngage = 0;
   clutchSlip = 0;
   lockup = false;
@@ -397,8 +419,18 @@ export class VehicleSim {
       this.applyForce(tmpV.copy(this.up).multiplyScalar(w.load), w.center);
     }
 
+    // ---- ABS: per-wheel pressure modulation from last step's slip (dump fast, re-apply slower, like a 3-phase valve) ----
+    const abs = spec.brakes.abs;
+    for (const w of this.wheels) {
+      if (abs && this.absOn && inp.brake > 0.05 && w.contact && Math.abs(w.vLong) > abs.minSpeed) {
+        const kappa = (w.omega * w.radius - w.vLong) / Math.max(Math.abs(w.vLong), 0.5);
+        const locking = Math.sign(w.vLong) * kappa < -abs.slip;
+        w.absF = locking ? Math.max(0.15, w.absF - dt * 18) : Math.min(1, w.absF + dt * 6);
+      } else w.absF = 1;
+    }
+
     // ---- tyre frames + linearisation ----
-    for (const w of this.wheels) this.tyrePrep(w);
+    for (const w of this.wheels) this.tyrePrep(w, dt);
 
     // ---- powertrain + wheel spin (implicit) ----
     this.powertrain(dt);
@@ -457,6 +489,19 @@ export class VehicleSim {
     if (v2 > 0.01) {
       const vl = Math.sqrt(v2);
       this.force.addScaledVector(this.vel, -0.5 * 1.18 * spec.aero.cdA * vl);
+    }
+    // lift / downforce from the forward airspeed, split between the axles by aero balance (applied at the hub lines so
+    // it loads the springs and tyres the way wings and the floor do)
+    const vF = this.vel.dot(this.fwd);
+    const lift = 0.5 * 1.18 * spec.aero.liftA * vF * vF;
+    this.downforce = -lift;
+    if (Math.abs(lift) > 1) {
+      const bal = spec.aero.balance ?? spec.frontWeightFrac;
+      const W = this.wheels;
+      tmpV2.copy(W[0].mount).add(W[1].mount).multiplyScalar(0.5).applyMatrix3(this.R).add(this.pos);
+      this.applyForce(tmpV.copy(this.up).multiplyScalar(lift * bal), tmpV2);
+      tmpV2.copy(W[2].mount).add(W[3].mount).multiplyScalar(0.5).applyMatrix3(this.R).add(this.pos);
+      this.applyForce(tmpV.copy(this.up).multiplyScalar(lift * (1 - bal)), tmpV2);
     }
     if (this.extActive) this.applyForce(this.extForce, this.extPoint);
 
@@ -572,6 +617,7 @@ export class VehicleSim {
     w.normal.set(-gx, 1, -gz).normalize();
     w.point.copy(w.center).addScaledVector(w.normal, -r);
     w.loose = this.ground.looseAt(w.point.x, w.point.z);
+    w.surfGrip = this.ground.gripAt ? this.ground.gripAt(w.point.x, w.point.z) : 1;
     const su = w.susp;
     const vc = (w.comp - w.compPrev) / dt;
     const wi = this.wheels.indexOf(w);
@@ -596,7 +642,7 @@ export class VehicleSim {
     w.load = Math.max(0, F);
   }
 
-  private tyrePrep(w: Wheel): void {
+  private tyrePrep(w: Wheel, dt: number): void {
     // wheel forward in world (steered), projected on the contact plane
     const c = Math.cos(w.steer), s = Math.sin(w.steer);
     w.fwd.copy(this.fwd).multiplyScalar(c).addScaledVector(this.right, s);
@@ -609,6 +655,10 @@ export class VehicleSim {
       w.vLat = vp.dot(w.right);
       tyreState(this.spec.tyre, w.pressurePsi, w.loose, Math.min(w.load, w.staticLoad * 2.5), w.tyre);
       if (!w.front && this.spec.tyre.rearGrip) w.tyre.mu *= this.spec.tyre.rearGrip;
+      // tyre load sensitivity (Pacejka pDy2-style): peak μ falls as the load rises above the static corner load
+      const ls = this.spec.tyre.loadSens;
+      if (ls) w.tyre.mu *= Math.min(1.25, Math.max(0.6, 1 - ls * (w.load / Math.max(w.staticLoad, 1) - 1)));
+      w.tyre.mu *= w.surfGrip;
       w.deflF += (w.tyre.deflection - w.deflF) * 0.04;
     } else {
       w.right.copy(w.fwd).cross(this.up).normalize();
@@ -631,12 +681,18 @@ export class VehicleSim {
     // friction torques: brakes, handbrake, rolling resistance (Coulomb with a viscous core so it can hold at 0)
     const inp = this.input;
     const br = this.spec.brakes;
-    let Tf = inp.brake * (w.front ? br.front : br.rear) + (w.front ? 0 : inp.handbrake * br.handbrake);
+    let Tf = inp.brake * (w.front ? br.front : br.rear) * w.absF + (w.front ? 0 : inp.handbrake * br.handbrake);
     if (w.contact) Tf += w.sink.crr * w.load * r;
     Tf += 6; // bearing drag
-    const eps = 0.6;
+    // viscous core: at least what one step of the friction torque would change ω by, so strong brakes on a light
+    // wheel (race car) clamp to a stop instead of flipping its spin direction every step
+    const eps = Math.max(0.6, (Tf * dt) / Math.max(w.inertia, 0.1));
     if (Math.abs(w.omega) > eps) w.c0 -= Tf * Math.sign(w.omega);
-    else w.k0 -= Tf / eps;
+    else {
+      // implicit viscous core: τ(ω') = -(Tf/eps)·ω'
+      w.c0 -= (Tf / eps) * w.omega;
+      w.k0 -= Tf / eps;
+    }
   }
 
   private powertrain(dt: number): void {
@@ -646,6 +702,7 @@ export class VehicleSim {
     const inp = this.input;
     const W = this.wheels;
     const rpm = this.rpm;
+    const seq = gb.type === 'sequential';
     // limiter: hard cut with hysteresis
     if (rpm > e.limiterRpm) {
       if (!this.limiterCut) this.limiterEvents++;
@@ -665,7 +722,9 @@ export class VehicleSim {
       this.tcFactor += (target - this.tcFactor) * Math.min(1, dt / (target < this.tcFactor ? 0.03 : 0.25));
     } else this.tcFactor = 1;
     thr *= this.tcFactor;
-    if (this.shiftTimer > 0) thr *= 0.15;
+    // shift torque interruption: converter auto pulls torque back; a sequential box cuts ignition on the upshift and
+    // blips the throttle on the downshift so the dog rings mesh near synchronous speed
+    if (this.shiftTimer > 0) thr = seq ? (this.shiftDir < 0 ? 0.65 : 0) : thr * 0.15;
     this.throttleEff = Math.max(thr, idleThr);
     if (e.turbo) {
       const target = inp.throttle * smooth(e.turbo.spoolRpm * 0.7, e.turbo.spoolRpm * 1.7, rpm);
@@ -705,23 +764,33 @@ export class VehicleSim {
       const rpmDn = this.gear > 1 ? (rpmIn * rs[this.gear - 2]) / rs[this.gear - 1] : Infinity;
       // minimum time in gear (no hunting), except a kickdown when the engine is lugging far below the band
       const canShift = this.gearHold <= 0;
+      // a race box may shift again much sooner (no converter to settle)
+      const hold = seq ? 0.45 : 1.2;
       if (canShift && rpmIn > up && this.gear < rs.length && (rpmUp > dn * 1.1 || rpmIn > e.limiterRpm * 0.95)) {
         this.gear++;
         this.shiftTimer = gb.shiftTime;
-        this.gearHold = 1.2;
+        this.shiftDir = 1;
+        this.gearHold = hold;
       } else if ((canShift || rpmIn < dn * 0.6) && rpmIn < dn && this.gear > 1 && rpmDn < up * 0.85) {
         this.gear--;
         this.shiftTimer = gb.shiftTime * 0.7;
-        this.gearHold = 1.2;
+        this.shiftDir = -1;
+        this.gearHold = hold;
       }
     }
 
     // ---- clutch engagement (pedal, shift, and an anti-stall launch model) ----
     let engage = this.autoGearbox ? 1 : 1 - inp.clutch;
-    if (this.shiftTimer > 0 && !this.autoGearbox) engage = 0;
+    // an H-pattern box needs the clutch open to shift; a dog-ring sequential box shifts with it closed
+    if (this.shiftTimer > 0 && !this.autoGearbox && !seq) engage = 0;
     if (this.gear === 0) engage = 0;
     // manual: anti-stall clutch assist near idle
     if (!this.autoGearbox) engage *= smooth(e.idleRpm * 0.9, e.idleRpm * 1.8, rpm);
+    else if (seq) {
+      // sequential in auto: the controller slips the clutch to launch (up to launchRpm) and opens it before a stall
+      const launching = Math.abs(this.gear) === 1 && Math.abs(this.speed) < 6;
+      engage *= launching ? smooth(e.idleRpm * 0.95, gb.launchRpm ?? e.idleRpm * 2.5, rpm) : smooth(e.idleRpm * 0.9, e.idleRpm * 1.4, rpm);
+    }
     this.clutchEngage = engage;
 
     // ---- implicit driveline solve over DOFs ----
@@ -780,7 +849,7 @@ export class VehicleSim {
     const cap = engage * gb.clutchTorque;
     const wt = ratio * q[1]; // gearbox input (turbine) speed
     const sr = this.engineOmega > 1 ? wt / this.engineOmega : 0;
-    if (this.autoGearbox) {
+    if (this.autoGearbox && !seq) {
       // lock-up clutch in 2nd and above once the converter is nearly coupled
       // state is held for a minimum time so driven-wheel hop cannot make it chatter; stays open while TCS is cutting
       this.lockHold -= dt;
@@ -794,7 +863,7 @@ export class VehicleSim {
         this.lockHold = 0.6;
       }
     } else this.lockup = false;
-    if (this.autoGearbox && !this.lockup && ratio !== 0 && engage > 0) {
+    if (this.autoGearbox && !seq && !this.lockup && ratio !== 0 && engage > 0) {
       // torque converter: pump torque = (ω_e / K)², K from the stall speed; turbine torque = TR(sr) · pump torque
       const ws = (gb.stallRpm * Math.PI) / 30;
       // K-factor from the rated (full-boost) torque at the stall speed: a converter property, not the current boost state
@@ -854,6 +923,20 @@ export class VehicleSim {
         b[1] += dt * eta * ratio * Tc;
       }
     } else this.clutchSlip = 1;
+    // clutch-pack LSD on the driven axle: a capped coupling between its two wheels, implicit like the clutch.
+    // Coupling torque τ = −sat(Kd·Δω) on one wheel and +τ on the other; on the diff DOF (Δω = 2·q) that is F = 2τ.
+    const lsd = spec.driveline.lsd;
+    if (lsd && iDr >= 0) {
+      const tIn = Math.abs(this.engineTorque * ratio) * eta * engage;
+      const capL = lsd.preload + (this.engineTorque >= 0 ? lsd.power : lsd.coast) * tIn;
+      const qd = q[iDr];
+      const Kd = 3000;
+      const Ieff = Math.max(A[iDr][iDr], 1e-3);
+      if (2 * Kd * Math.abs(qd) < capL || (Ieff * Math.abs(qd)) / dt < 2 * capL) {
+        b[iDr] -= dt * 4 * Kd * qd;
+        A[iDr][iDr] += dt * 4 * Kd;
+      } else b[iDr] -= dt * 2 * capL * Math.sign(qd);
+    }
     // gearbox drag when the clutch is open keeps the free DOF well-conditioned
     A[1][1] += 1e-3;
     solve(A, b, m);

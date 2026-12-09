@@ -21,4 +21,9 @@ export class SandGround implements SimGround, Ground {
   looseAt(x: number, z: number): number {
     return this.base.looseAt(x, z);
   }
+  /** surface grip factor of the base ground (asphalt/kerb/grass on hand-made maps); 1 = no change */
+  gripAt(x: number, z: number): number {
+    const b = this.base as SimGround;
+    return b.gripAt ? b.gripAt(x, z) : 1;
+  }
 }

@@ -64,13 +64,15 @@ export function startServer(opts = {}) {
         if (m.t === 'hello') {
           pl.kind = String(m.kind ?? 'patrol').slice(0, 16);
           pl.paint = m.paint ? String(m.paint).slice(0, 9) : null;
+          // players only meet on the same map (older clients send none: the real desert)
+          pl.map = String(m.map ?? 'wahiba').slice(0, 16);
         } else if (m.t === 's' && Array.isArray(m.p) && m.p.length === 3) {
           pl.s = { p: m.p.map(Number), q: m.q.map(Number), v: m.v.map(Number), w: (m.w ?? [0, 0, 0]).map(Number), h: m.h ?? [m.p, m.p], mass: Number(m.mass) || 2500, rpm: Number(m.rpm) || 0, thr: Number(m.thr) || 0 };
           pl.ts = now();
         } else if (m.t === 'rope') {
           const other = players.get(Number(m.to));
           const kind = recovery.ropes[m.kind] ? m.kind : 'strap';
-          if (!other?.s || !pl.s || ropes.some((r) => [r.a, r.b].includes(id) || [r.a, r.b].includes(Number(m.to)))) return;
+          if (!other?.s || !pl.s || (other.map ?? 'wahiba') !== (pl.map ?? 'wahiba') || ropes.some((r) => [r.a, r.b].includes(id) || [r.a, r.b].includes(Number(m.to)))) return;
           // nearest pair of recovery points (0 = front, 1 = rear)
           let best = { d: Infinity, sa: 0, sb: 1 };
           for (const sa of [0, 1]) for (const sb of [0, 1]) {
@@ -116,7 +118,7 @@ export function startServer(opts = {}) {
     const snap = {
       t: 'snap',
       time: tn,
-      players: [...players.entries()].filter(([, p]) => p.s).map(([pid, p]) => ({ id: pid, kind: p.kind, paint: p.paint, ts: p.ts, s: p.s })),
+      players: [...players.entries()].filter(([, p]) => p.s).map(([pid, p]) => ({ id: pid, kind: p.kind, paint: p.paint, map: p.map ?? 'wahiba', ts: p.ts, s: p.s })),
       ropes: ropes.map((r) => ({ a: r.a, b: r.b, sa: r.sa, sb: r.sb, kind: r.kind, rest: r.rest, tension: Math.round(r.tension), broken: r.broken })),
     };
     for (const [, p] of players) send(p.ws, snap);

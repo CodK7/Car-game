@@ -16,6 +16,10 @@ import { Props } from './world/props';
 import { MapEdge } from './world/edge';
 import { TerrainShadowBaker } from './world/shadowBake';
 import worldCfg from './config/world.json';
+import mapsCfg from './config/maps.json';
+import { isMapId, loadMap, MapId, pickSpawn, wahibaSpawns, perimeterFence, GameMapData, MapSpawn } from './world/maps';
+import { objMaterial } from './gfx/objMaterial';
+import type { Ground } from './world/terrainData';
 import { DriveSession } from './game/driveSession';
 import { buildBody } from './vehicle/vehicleMeshes';
 import { PRESETS } from './vehicle/vehicleSim';
@@ -39,13 +43,25 @@ export class App {
   private fpsEl = document.getElementById('fps');
   private fpsT = 0;
   tod = new TimeOfDay();
-  assets!: WorldAssets;
-  terrain!: Terrain;
+  /** which map to load (set by the lobby before init; ?map= wins) */
+  mapId: MapId = isMapId(P.map) ? P.map : 'wahiba';
+  /** preferred spawn id (lobby); ?spawn= wins */
+  spawnId = '';
+  /** spawn points of the loaded map */
+  spawns: MapSpawn[] = [];
+  /** the ground under everything (real terrain or a hand-made map) */
+  ground!: Ground;
+  /** hand-made map (null on the real desert) */
+  map: GameMapData | null = null;
+  private mapView: { group: THREE.Group; update(x: number, z: number): void } | null = null;
+  // the real Wahiba desert only (null on hand-made maps)
+  assets: WorldAssets | null = null;
+  terrain: Terrain | null = null;
   sky!: Sky;
-  roads!: RoadNet;
-  props!: Props;
-  edge!: MapEdge;
-  shadowBaker!: TerrainShadowBaker;
+  roads: RoadNet | null = null;
+  props: Props | null = null;
+  edge: MapEdge | null = null;
+  shadowBaker: TerrainShadowBaker | null = null;
   fly!: FlyCam;
   drive: DriveSession | null = null;
   game: Game | null = null;
@@ -81,47 +97,71 @@ export class App {
     if (P.tod !== undefined) this.tod.hour = P.tod;
     this.tod.update();
 
-    this.assets = await loadWorld(status);
-    status('terrain');
     const q = this.quality.q;
-    this.terrain = new Terrain(this.assets.data, this.assets.maskTex, this.assets.rippleTex, q);
-    this.scene.add(this.terrain.group);
     this.sky = new Sky();
     this.scene.add(this.sky.mesh);
-    status('roads and props');
-    this.roads = new RoadNet(this.assets.osm.roads);
-    const roadInfo = { kind: null as any };
-    // tracks and paved roads are compacted ground for the sand model
-    this.assets.data.looseOverride = (x, z, l) => {
-      const d = this.roads.distance(x, z, roadInfo);
-      if (d > 6) return l;
-      const k = roadInfo.kind === 'paved' ? 0 : 0.15;
-      const w = Math.min(Math.max((d - 2.5) / 3.5, 0), 1);
-      return k + (l - k) * w;
-    };
-    this.scene.add(buildRoads(this.assets.osm, this.assets.data));
-    this.props = new Props(this.assets.data, this.roads, this.assets.osm, q);
-    this.scene.add(this.props.group);
-    this.edge = new MapEdge(this.assets.data);
-    this.scene.add(this.edge.group);
-    this.shadowBaker = new TerrainShadowBaker(this.assets.data, q.terrainShadowRes);
+    let deformUniforms: { uniforms: Record<string, THREE.IUniform> };
+    if (this.mapId === 'wahiba') {
+      const assets = (this.assets = await loadWorld(status));
+      status('terrain');
+      const terrain = (this.terrain = new Terrain(assets.data, assets.maskTex, assets.rippleTex, q));
+      this.scene.add(terrain.group);
+      status('roads and props');
+      const roads = (this.roads = new RoadNet(assets.osm.roads));
+      const roadInfo = { kind: null as any };
+      // tracks and paved roads are compacted ground for the sand model
+      assets.data.looseOverride = (x, z, l) => {
+        const d = roads.distance(x, z, roadInfo);
+        if (d > 6) return l;
+        const k = roadInfo.kind === 'paved' ? 0 : 0.15;
+        const w = Math.min(Math.max((d - 2.5) / 3.5, 0), 1);
+        return k + (l - k) * w;
+      };
+      this.scene.add(buildRoads(assets.osm, assets.data));
+      this.props = new Props(assets.data, roads, assets.osm, q);
+      this.scene.add(this.props.group);
+      this.edge = new MapEdge(assets.data);
+      this.scene.add(this.edge.group);
+      this.shadowBaker = new TerrainShadowBaker(assets.data, q.terrainShadowRes);
+      this.ground = assets.data;
+      this.spawns = wahibaSpawns();
+      deformUniforms = terrain;
+    } else {
+      status('map');
+      const map = (this.map = loadMap(this.mapId));
+      const view = (this.mapView = map.build());
+      view.group.add(perimeterFence(map.bounds, map.ground, objMaterial({ vertexColors: true }), this.mapId === 'city' ? (_x, z) => z < mapsCfg.maps.city.corniche.parapet : undefined));
+      this.scene.add(view.group);
+      this.ground = map.ground;
+      this.spawns = map.spawns;
+      // no deformable sand surface on hand-made maps: the deformation uniforms go nowhere
+      deformUniforms = { uniforms: { uDeform: { value: null }, uDeformTexel: { value: new THREE.Vector2() }, uDeformRect: { value: new THREE.Vector4() } } };
+    }
 
-    const sp = worldCfg.spawn;
+    const sp = pickSpawn(this.spawns, P.spawn || this.spawnId);
     const sx = P.x ?? sp.x;
     const sz = P.z ?? sp.z;
-    this.camera.position.set(sx, this.assets.data.heightAt(sx, sz) + 25, sz);
+    const heading = P.heading ?? sp.heading;
+    this.camera.position.set(sx, this.ground.heightAt(sx, sz) + 25, sz);
     this.fly = new FlyCam(this.camera);
-    this.fly.yaw = (-(P.heading ?? sp.heading_deg) * Math.PI) / 180;
+    this.fly.yaw = (-heading * Math.PI) / 180;
     if (P.mode !== 'fly' && !P.bench) {
       status('vehicle');
       const veh = PRESETS[P.veh] ? P.veh : 'patrol';
       this.vehName = veh;
-      this.drive = new DriveSession(this.assets.data, this.terrain, this.camera, q, veh, { x: sx, z: sz, heading: P.heading ?? sp.heading_deg }, (sim, kind, paint) => (P.box ? null : buildBody(sim.spec, kind, paint)));
+      this.drive = new DriveSession(this.ground, deformUniforms, this.camera, q, veh, { x: sx, z: sz, heading }, (sim, kind, paint) => (P.box ? null : buildBody(sim.spec, kind, paint)));
       this.scene.add(this.drive.group);
-      this.drive.setWorld(this.props, this.edge.bounds);
+      if (this.map) {
+        this.drive.setWorld(this.map.obstacles, this.map.bounds);
+        this.drive.roadStart();
+      }
+      else this.drive.setWorld(this.props, this.edge!.bounds);
       this.game = new Game(this.drive, this.scene, this.renderer, this.tod, (n) => (this.vehName = n));
+      // the missions are laid out on the real desert
+      this.game.missionsEnabled = this.mapId === 'wahiba';
       if (P.mp) {
         this.net = new NetClient(P.server || `ws://${location.hostname || 'localhost'}:8787`, this.drive, this.audio, this.drive.bodyFactory);
+        this.net.map = this.mapId;
         this.drive.netRope = () => this.net!.ropeKey();
         this.game.netLine = () => this.net!.hudLine();
         this.game.netMessages = this.net.messages;
@@ -129,14 +169,15 @@ export class App {
     } else this.flyMode = true;
 
     this.drive?.spray.mesh && (this.drive.spray.mesh.userData.noShadow = true);
-    this.shadows.setRoots(this.drive ? [this.props.group, this.drive.group] : [this.props.group]);
+    const world = this.props ? this.props.group : this.mapView!.group;
+    this.shadows.setRoots(this.drive ? [world, this.drive.group] : [world]);
     tun('Effects', this.shadows, 'enabled', undefined, undefined, undefined, undefined, 'object shadows');
     tun('Effects', this.post.fx, 'shimmer');
     tun('Effects', this.post.fx, 'haze');
     tun('Effects', this.post.fx, 'hazeDensity', 0, 0.0005, 0.00001);
     tun('Effects', this.post.fx, 'lensDust');
     tun('Effects', this.post.fx, 'contrast', 0, 0.5, 0.01);
-    tun('Effects', this.terrain.uniforms.uFx.value, 'y', 0, 1, 1, undefined, 'sand wisps (crests)');
+    if (this.terrain) tun('Effects', this.terrain.uniforms.uFx.value, 'y', 0, 1, 1, undefined, 'sand wisps (crests)');
     this.quality.onChange = (nq) => this.applyQuality(nq);
     this.applyQuality(q);
     window.addEventListener('resize', () => this.resize());
@@ -154,11 +195,12 @@ export class App {
     }, 'preset');
     tun('Quality', this.quality, 'auto');
     tun('Quality', this.quality.q, 'renderScale', 0.3, 2, 0.05, () => this.resize());
-    tun('Terrain', this.terrain, 'detail', 0.8, 4, 0.05);
-    tun('Terrain', this.shadowBaker, 'softnessDeg', 0.3, 5, 0.1, () => (this.shadowBaker.lastVersion = -1), 'shadow softness');
+    if (this.terrain) tun('Terrain', this.terrain, 'detail', 0.8, 4, 0.05);
+    const baker = this.shadowBaker;
+    if (baker) tun('Terrain', baker, 'softnessDeg', 0.3, 5, 0.1, () => (baker.lastVersion = -1), 'shadow softness');
     if (P.debug) this.statsEl.style.display = 'block';
     const cr = document.getElementById('credits');
-    if (cr) cr.textContent = 'DEM © DLR / Airbus (Copernicus) · Map data © OpenStreetMap contributors';
+    if (cr) cr.textContent = this.map ? 'Procedural map (original)' : 'DEM © DLR / Airbus (Copernicus) · Map data © OpenStreetMap contributors';
     if (P.bench) this.bench = { t: 0, dur: P.bench, started: false };
     (window as any).__app = this;
     (window as any).__THREE = THREE; // for measurement scripts (tests/measure_*.mjs)
@@ -170,7 +212,7 @@ export class App {
     let size = q.shadowMap;
     while (size > 256 && size * Math.max(q.shadowSplits.length - 1, 1) > maxTex) size /= 2;
     this.shadows.configure({ size: P.noshadow ? 0 : size, splits: q.shadowSplits });
-    this.terrain.setQuality(q);
+    this.terrain?.setQuality(q);
     this.props?.setQuality(q);
     this.drive?.setQuality(q);
     this.resize();
@@ -274,7 +316,7 @@ export class App {
     if (this.drive && !this.flyMode) this.game?.update(dt, this.input);
     if (this.bench) this.runBench(dt);
     else if (this.drive && !this.flyMode) this.drive.update(dt, this.input, this.renderer);
-    else this.fly.update(dt, this.input, (x, z) => this.assets.data.heightAt(x, z));
+    else this.fly.update(dt, this.input, (x, z) => this.ground.heightAt(x, z));
     this.net?.update(dt);
     this.audio.update(dt, this.drive && !this.flyMode ? this.drive.sim : null, this.vehName, this.camera, this.drive && !this.flyMode ? this.drive.cam.mode : 'fly');
 
@@ -283,10 +325,11 @@ export class App {
     this.renderer.toneMappingExposure = this.tod.exposure;
     this.camera.updateMatrixWorld();
     this.sky.mesh.position.copy(this.camera.position);
-    this.terrain.update(this.camera);
-    this.props.update(this.camera.position);
-    this.edge.update(this.camera.position);
-    this.shadowBaker.update(this.renderer, this.tod.version);
+    this.terrain?.update(this.camera);
+    this.props?.update(this.camera.position);
+    this.edge?.update(this.camera.position);
+    this.shadowBaker?.update(this.renderer, this.tod.version);
+    this.mapView?.update(this.camera.position.x, this.camera.position.z);
     this.renderer.info.reset();
     this.shadows.update(this.renderer, this.scene, this.camera);
     if (this.quality.q.post && !P.nopost) this.post.render(this.renderer, this.scene, this.camera, this.quality.q, this.time, this.tod.elevationDeg);
@@ -310,8 +353,8 @@ export class App {
       this.statsEl.textContent =
         `${s.fps.toFixed(1)} fps  ${s.avgMs.toFixed(1)} ms  1%low ${s.low1Fps.toFixed(0)}\n` +
         `quality ${this.quality.name}${this.quality.auto ? ' (auto)' : ''}  scale ${this.quality.q.renderScale}\n` +
-        `calls ${r.calls}  tris ${(r.triangles / 1000).toFixed(0)}k  nodes ${this.terrain.stats.nodes}\n` +
-        `trees ${this.props.stats.ghaf}  shrubs ${this.props.stats.shrub}  tufts ${this.props.stats.tuft}  shadow bake ${this.shadowBaker.bakeMs.toFixed(1)} ms\n` +
+        `calls ${r.calls}  tris ${(r.triangles / 1000).toFixed(0)}k  ${this.terrain ? 'nodes ' + this.terrain.stats.nodes : 'map ' + this.mapId}\n` +
+        (this.props && this.shadowBaker ? `trees ${this.props.stats.ghaf}  shrubs ${this.props.stats.shrub}  tufts ${this.props.stats.tuft}  shadow bake ${this.shadowBaker.bakeMs.toFixed(1)} ms\n` : '') +
         `pos ${c.x.toFixed(0)}, ${c.y.toFixed(0)}, ${c.z.toFixed(0)}  sun ${this.tod.elevationDeg.toFixed(1)}°` +
         (this.drive ? `\nphysics ${this.drive.physMs.toFixed(2)} ms (${this.drive.steps} steps)  deform upload ${this.drive.deformTex.uploadMs.toFixed(2)} ms ${this.drive.deformTex.uploadedTexels} tx  spray ${this.drive.spray.spawned}` : '') +
         `
@@ -319,6 +362,20 @@ shadows ${this.shadows.renders} maps ${this.shadows.ms.toFixed(2)} ms  post ${th
         `
 audio ${this.audio.ctx ? this.audio.ctx.state : 'waiting for a click/key'}  update ${this.audio.updateMs.toFixed(2)} ms`;
     }
+  }
+
+  /** Move the player car to a named spawn point of the loaded map (lobby spawn picker). */
+  teleport(id: string): void {
+    const d = this.drive;
+    if (!d) return;
+    const sp = pickSpawn(this.spawns, id);
+    this.spawnId = sp.id;
+    if (this.game && this.game.missions.status === 'running') this.game.missions.stop();
+    d.rec.release(false);
+    d.rec.dismissPartner();
+    d.sim.reset(sp.x, sp.z, sp.heading);
+    d.grid.follow(sp.x, sp.z, true);
+    d.cam.snap();
   }
 
   /** Smoke-test info: vehicle state if driving. */
@@ -334,11 +391,11 @@ audio ${this.audio.ctx ? this.audio.ctx.state : 'waiting for a click/key'}  upda
     const b = this.bench!;
     b.t += dt;
     const warm = 2;
-    const sp = worldCfg.spawn;
+    const sp = this.spawns[0] ?? { x: worldCfg.spawn.x, z: worldCfg.spawn.z };
     const t = Math.max(b.t - warm, 0);
     const x = sp.x + Math.sin(t * 0.21) * 300 + t * 12;
     const z = sp.z - t * 35;
-    this.camera.position.set(x, this.assets.data.heightAt(x, z) + 12 + 10 * Math.sin(t * 0.5), z);
+    this.camera.position.set(x, this.ground.heightAt(x, z) + 12 + 10 * Math.sin(t * 0.5), z);
     this.camera.rotation.set(-0.12, 0.25 * Math.sin(t * 0.3), 0, 'YXZ');
     if (!b.started && b.t >= warm) {
       b.started = true;

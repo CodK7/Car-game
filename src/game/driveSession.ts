@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import { P } from '../core/params';
 import type { Input } from '../core/input';
 import type { Quality } from '../gfx/quality';
-import type { Terrain } from '../world/terrain';
-import type { TerrainData } from '../world/terrainData';
+import type { Ground } from '../world/terrainData';
 import { DeformGrid } from '../sand/deformGrid';
 import { DeformTexture } from '../sand/deformTexture';
 import { SandGround } from '../sand/sandGround';
@@ -74,8 +73,10 @@ export class DriveSession {
   private seenImpact = -1;
 
   constructor(
-    readonly terrainData: TerrainData,
-    readonly terrain: Terrain,
+    /** the base ground (real Wahiba terrain or a hand-made map's FnGround) */
+    readonly terrainData: Ground,
+    /** whatever renders the ground; only its deformation uniforms are used (a stub on hand-made maps) */
+    readonly terrain: { uniforms: Record<string, THREE.IUniform> },
     readonly camera: THREE.PerspectiveCamera,
     q: Quality,
     vehicleName: string,
@@ -365,10 +366,18 @@ export class DriveSession {
     this.ctl.say(t('ds.reset'));
   }
 
+  /** paved maps: part-time 4x4s start in 2H with the lockers out (4H and a locked axle scrub on asphalt) */
+  roadStart(): void {
+    const s = this.sim;
+    if ((s.spec.driveline.modes ?? ['2H']).includes('2H')) s.mode = '2H';
+    s.rearLock = false;
+  }
+
   setWorld(obstacles: ObstacleSource | null, bounds: number | null): void {
     this.world = { obstacles, bounds };
     this.sim.obstacles = obstacles;
     this.sim.bounds = bounds;
+    this.cam.obstacles = obstacles;
   }
 
   /** crash feedback: dust/debris cloud at the hit and a message on a hard hit */

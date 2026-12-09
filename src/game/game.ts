@@ -37,6 +37,8 @@ const CSS = `
 export class Game {
   save: SaveData = loadSave();
   missions = new MissionRunner(this.save);
+  /** missions are laid out on the real desert: off on the hand-made maps */
+  missionsEnabled = true;
   open = false;
   /** start screen visible: no game keys, physics paused */
   locked = false;
@@ -208,12 +210,13 @@ export class Game {
       this.save.livery[veh] = a1;
       this.applyVehicle(veh);
     }
-    if (act === 'start') {
+    if (act === 'start' && this.missionsEnabled) {
       const d = this.drive;
       d.rec.release(false);
       d.rec.dismissPartner();
       const def = this.missions.start(a1, d.sim, d.ground);
       d.grid.follow(d.sim.pos.x, d.sim.pos.z, true);
+      d.cam.snap();
       d.sim.setPressure(d.sim.wheels[0].pressurePsi);
       if (this.missions.stranded && def.stranded) {
         d.rec.partner = this.missions.stranded;
@@ -251,7 +254,8 @@ export class Game {
     h += `<div class="err">${this.err}</div>`;
     h += `<h3>${t('menu.missions')}</h3>`;
     if (m.status === 'running' && m.def.type !== 'free') h += `<div class="row">${t('menu.running', tf(m.def, 'title'))} ${btn('stop', t('menu.stop'))}</div>`;
-    for (const d of MISSIONS) {
+    if (!this.missionsEnabled) h += `<div class="d">${t('menu.missionsWahibaOnly')}</div>`;
+    else for (const d of MISSIONS) {
       const best = s.best[d.id];
       h += `<div class="m"><div><b>${tf(d, 'title')}</b>${s.done.includes(d.id) ? ' ✓' : ''}<div class="d">${tf(d, 'desc')}${d.reward ? t('menu.reward', d.reward) : ''}${d.goldTime ? t('menu.gold', d.goldTime) : ''}${best !== undefined ? t('menu.best', best.toFixed(1)) : ''}</div></div>${btn('start:' + d.id, t('menu.start'))}</div>`;
     }
@@ -298,5 +302,6 @@ export class Game {
 export function driveText(spec: { driveline: { fwd?: boolean; modes?: string[] } }): string {
   if (spec.driveline.fwd) return t('drive.fwd');
   const m = spec.driveline.modes ?? ['2H', '4H', '4L'];
+  if (!m.includes('4H') && !m.includes('4L')) return t('drive.rwd');
   return m.includes('2H') ? t('drive.4wd') : t('drive.full');
 }

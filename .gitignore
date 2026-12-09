@@ -24,3 +24,6 @@ release/
 # Source car models and reference images (third-party, local only): see Assets/README.md
 Assets/*
 !Assets/README.md
+
+# Free Sketchfab car downloads (CC BY / CC BY-NC, local only, not used by the game): see Sketchfab_Cars/README.md
+Sketchfab_Cars/

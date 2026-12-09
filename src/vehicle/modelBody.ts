@@ -21,6 +21,8 @@ export interface ModelDef {
   fitWheelbase?: boolean;
   /** cockpit eye in the model's frame (origin = axle midpoint at hub height) */
   eye?: [number, number, number];
+  /** bonnet camera in the model's frame (low cars: the procedural design's bonnet would float above the roof) */
+  bonnet?: [number, number, number];
   /** hide the procedural fallback body while the model loads (shown again only if loading fails) */
   hideFallback?: boolean;
   /** use the model's own "wheel" node instead of the procedural wheels */
@@ -80,7 +82,7 @@ function materialFor(x: Extras, paintHex: string, map: THREE.Texture | null): TH
  * Load the model into `target` (a group already in the scene). On success the procedural children are hidden and
  * `onReady` gets the cockpit eye (body frame) if the def has one. Missing file or a load error keeps the procedural body.
  */
-export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDef, paintHex: string, onReady?: (eye: THREE.Vector3 | null) => void): void {
+export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDef, paintHex: string, onReady?: (eye: THREE.Vector3 | null, bonnet: THREE.Vector3 | null) => void): void {
   if (typeof window === 'undefined') return;
   // the shareable zip (`npm run share`, Vite mode "share") never ships public/local, so do not even probe for it
   if (import.meta.env.MODE === 'share') return;
@@ -137,7 +139,8 @@ export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDe
       target.add(holder);
       target.userData.model = true;
       const eye = def.eye ? new THREE.Vector3(def.eye[0], def.eye[1], def.eye[2] * pl.scaleZ).add(pl.pos) : null;
-      onReady?.(eye);
+      const bonnet = def.bonnet ? new THREE.Vector3(def.bonnet[0], def.bonnet[1], def.bonnet[2] * pl.scaleZ).add(pl.pos) : null;
+      onReady?.(eye, bonnet);
     })
     .catch(() => {
       /* no local model: keep the procedural body */

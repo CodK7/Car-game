@@ -273,5 +273,61 @@
     "steer": {"maxDeg": 33, "speedReduce": 0.5},
     "aero": {"cdA": 0.95, "liftA": 0.08},
     "_assumptions": ["cgHeight","frontWeightFrac","susp.*","tyre friction values","track + tyre size (match the model)","turbo lag/naFrac","inertias","brakes","torque curve shape"]
+  },
+  "bmw_m4_gt3": {
+    "label": "BMW M4 GT3 EVO 2025 (3.0 L twin-turbo I6 race car)",
+    "name": "M4 GT3 EVO 2025",
+    "name_ar": "بي إم دبليو M4 GT3 EVO 2025",
+    "localOnly": true,
+    "sources": [
+      "BMW M Motorsport M4 GT3 EVO (2025 season): P58 3.0 L twin-turbo inline-6, up to 590 hp (434 kW) depending on Balance of Performance, rear-wheel drive, 6-speed sequential race gearbox",
+      "GT3 class: ~1300 kg minimum weight with BoP, length ~5.0 m, width ~2.04 m, 18 in slicks (front 30/68-18, rear 31/71-18)",
+      "ASSUMPTION: wheelbase 2.907 m, tracks 1.708 / 1.683 m and tyre radius 0.349 m follow the imported model",
+      "ASSUMPTION: gear ratios, final drive, aero (CdA 0.85 m2, ClA -2.4 m2, 42 % front) and slick friction are typical GT3 values, not BMW data"
+    ],
+    "engineLayout": "I6",
+    "mass": 1300,
+    "cgHeight": 0.42,
+    "frontWeightFrac": 0.48,
+    "wheelbase": 2.907,
+    "trackF": 1.708,
+    "trackR": 1.683,
+    "body": {"length": 5.02, "width": 2.04, "height": 1.26, "groundClearance": 0.08, "overhangF": 0.94},
+    "inertiaScale": [1, 1, 1],
+    "tyre": {"radius": 0.349, "width": 0.305, "mu_hard": 1.65, "mu_sand": 0.34, "kappaPeak": 0.08, "alphaPeakDeg": 5.5, "nominalPsi": 26, "shapeHard": 1.55, "shapeSand": 1.1, "sidewall_m": 0.11, "inertia": 1.4, "loadSens": 0.15},
+    "susp": {
+      "front": {"travel": 0.09, "spring": 120000, "bump": 6000, "rebound": 9000, "antiRoll": 70000, "bumpStop": 900000, "knee": 0.12, "highFrac": 0.5, "bsDamp": 12000},
+      "rear": {"travel": 0.1, "spring": 130000, "bump": 6200, "rebound": 9500, "antiRoll": 50000, "bumpStop": 900000, "knee": 0.12, "highFrac": 0.5, "bsDamp": 12000}
+    },
+    "engine": {
+      "idleRpm": 1100,
+      "limiterRpm": 7500,
+      "redlineRpm": 7300,
+      "inertia": 0.15,
+      "frictionNm": 30,
+      "engineBrakeNm": 95,
+      "torqueCurve": [[1000,380],[2000,560],[3000,680],[4000,700],[5000,690],[6000,660],[6500,640],[7000,600],[7500,520]],
+      "turbo": {"lag_s": 0.25, "naFrac": 0.55, "spoolRpm": 2800},
+      "thermal": {"ambientC": 38, "normalC": 90, "heatPerSecFull": 0.5, "coolPerSec": 0.03, "derateStartC": 115, "derateFullC": 130, "derateMax": 0.3}
+    },
+    "gearbox": {
+      "type": "sequential",
+      "ratios": [2.92,2.12,1.68,1.39,1.18,1.03],
+      "reverse": 3.0,
+      "final": 3.36,
+      "lowRange": 1,
+      "shiftTime": 0.06,
+      "autoUpRpm": [5200,7250],
+      "autoDownRpm": [3600,5200],
+      "clutchTorque": 1100,
+      "stallRpm": 0,
+      "converterTR": 1,
+      "launchRpm": 3800
+    },
+    "driveline": {"efficiency": 0.92, "rearLocker": false, "frontLocker": false, "modes": ["2H"], "start": {"mode": "2H"}, "lsd": {"preload": 80, "power": 0.45, "coast": 0.3}, "tc": {"slip": 0.1, "gain": 3.5, "minSpeed": 3}},
+    "brakes": {"front": 4200, "rear": 2800, "handbrake": 1500, "abs": {"slip": 0.12, "minSpeed": 3}},
+    "steer": {"maxDeg": 28, "speedReduce": 0.6},
+    "aero": {"cdA": 0.85, "liftA": -2.4, "balance": 0.42},
+    "_assumptions": ["cgHeight","frontWeightFrac","susp.*","tyre friction + load sensitivity","gear ratios + final","aero CdA / ClA / balance","inertias","brakes","torque curve shape (590 hp BoP rating)"]
   }
 }

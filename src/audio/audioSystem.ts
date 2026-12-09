@@ -12,6 +12,16 @@ import workletUrl from './engineWorklet.ts?worker&url';
 
 type EngineKind = 'I6' | 'V6' | 'V8';
 const ENG = cfg.engines as Record<EngineKind, any>;
+/** audio.json vehicles entry: engine family + this car's own voice (partial EngineCfg merged over the family) */
+interface VehAudio { engine: string; flutter: number; whineLow4L?: number; tuned?: number; gearWhine?: number; voice?: Record<string, unknown> }
+const VEH = cfg.vehicles as unknown as Record<string, VehAudio>;
+/** family config with the car's voice merged on top (tune is merged one level deeper) */
+export function engineVoice(kind: string, voice?: Record<string, unknown>): Record<string, unknown> {
+  const base = ENG[kind as EngineKind] ?? ENG.I6;
+  if (!voice) return base;
+  const tune = { ...(base.tune ?? {}), ...((voice.tune as object) ?? {}) };
+  return { ...base, ...voice, tune };
+}
 
 export interface Layers {
   pulses: number; intake: number; turbo: number; mech: number; pops: number;
@@ -20,6 +30,8 @@ export interface Layers {
 interface Remote {
   id: string;
   kind: EngineKind;
+  /** vehicle preset key (audio.json vehicles) for the car's own voice */
+  veh?: string;
   pos: THREE.Vector3Like;
   vel: THREE.Vector3Like;
   rpm: number; load: number; throttle: number;
@@ -257,11 +269,11 @@ export class AudioSystem {
     this.bufBottom = impactBuffer(ctx, true);
   }
 
-  private makeEngineNode(ctx: BaseAudioContext, kind: EngineKind, seed: number, script?: unknown): AudioWorkletNode {
+  private makeEngineNode(ctx: BaseAudioContext, kind: EngineKind, seed: number, script?: unknown, voice?: Record<string, unknown>): AudioWorkletNode {
     return new AudioWorkletNode(ctx, 'wahiba-engine', {
       numberOfInputs: 0,
       outputChannelCount: [2],
-      processorOptions: { engine: ENG[kind], turbo: cfg.turbo, seed, script },
+      processorOptions: { engine: engineVoice(kind, voice), turbo: cfg.turbo, seed, script },
     });
   }
 
@@ -269,11 +281,11 @@ export class AudioSystem {
     const ctx = this.ctx!;
     if (this.vehKey === vehName && this.engine) return;
     this.vehKey = vehName;
-    const vc = (cfg.vehicles as Record<string, { engine: string; flutter: number }>)[vehName] ?? { engine: 'I6', flutter: 0 };
+    const vc: VehAudio = VEH[vehName] ?? { engine: 'I6', flutter: 0 };
     this.engineKind = vc.engine as EngineKind;
     this.flutterAmt = vc.flutter;
     this.engine?.disconnect();
-    this.engine = this.makeEngineNode(ctx, this.engineKind, 1234);
+    this.engine = this.makeEngineNode(ctx, this.engineKind, 1234, undefined, vc.voice);
     this.engine.connect(this.bus);
   }
 
@@ -407,9 +419,17 @@ export class AudioSystem {
     const rev = !A.on && sim.gear < 0;
     const wheelOmega = A.on ? A.speed / 0.39 : Math.abs(sim.wheels[2].omega + sim.wheels[3].omega) / 2;
     const shaftHz = (wheelOmega * sim.spec.gearbox.final * (lowRange ? sim.spec.gearbox.lowRange : 1)) / (2 * Math.PI);
-    const vc = (cfg.vehicles as Record<string, { whineLow4L: number }>)[vehName];
-    this.set(this.whine.o.frequency, Math.max(40, shaftHz * s.gearWhineTeeth), 0.03);
-    this.set(this.whine.g.gain, (lowRange || rev ? (vc?.whineLow4L ?? s.gearWhineGain) : 0) * Math.min(1, shaftHz / 6) * lay.whine);
+    const vc = VEH[vehName];
+    // straight-cut race gearbox (gearWhine): whines in every gear, pitch from the input shaft (engine speed)
+    const raceWhine = !lowRange && !rev && vc?.gearWhine ? vc.gearWhine : 0;
+    if (raceWhine) {
+      const inHz = (A.on ? A.rpm : sim.rpm) / 60;
+      this.set(this.whine.o.frequency, Math.max(40, inHz * s.gearWhineTeeth * 0.74), 0.02);
+      this.set(this.whine.g.gain, raceWhine * (0.35 + 0.65 * (A.on ? A.throttle : sim.input.throttle)) * Math.min(1, speed / 6) * lay.whine);
+    } else {
+      this.set(this.whine.o.frequency, Math.max(40, shaftHz * s.gearWhineTeeth), 0.03);
+      this.set(this.whine.g.gain, (lowRange || rev ? (vc?.whineLow4L ?? s.gearWhineGain) : 0) * Math.min(1, shaftHz / 6) * lay.whine);
+    }
     // wind with gusts
     const W = cfg.wind;
     const gust = 1 + W.gustDepth * 0.5 * (Math.sin((2 * Math.PI * this.t) / W.gustPeriod) * 0.6 + Math.sin((2 * Math.PI * this.t) / (W.gustPeriod * 0.37) + 1.3) * 0.4);
@@ -435,10 +455,10 @@ export class AudioSystem {
   }
 
   // ---- remote vehicles (multiplayer / AI): HRTF panner, distance HF damping, Doppler, voice limit ----
-  setRemote(id: string, kind: EngineKind, pos: THREE.Vector3Like, vel: THREE.Vector3Like, rpm: number, load: number, throttle: number): void {
+  setRemote(id: string, kind: EngineKind, pos: THREE.Vector3Like, vel: THREE.Vector3Like, rpm: number, load: number, throttle: number, veh?: string): void {
     let r = this.remotes.get(id);
     if (!r) {
-      r = { id, kind, pos: { ...pos }, vel: { ...vel }, rpm, load, throttle, node: null, panner: null, lp: null, gain: null };
+      r = { id, kind, veh, pos: { ...pos }, vel: { ...vel }, rpm, load, throttle, node: null, panner: null, lp: null, gain: null };
       this.remotes.set(id, r);
     }
     r.pos = { ...pos };
@@ -476,7 +496,7 @@ export class AudioSystem {
         return;
       }
       if (!r.node) {
-        r.node = this.makeEngineNode(ctx, r.kind, 5000 + i * 77);
+        r.node = this.makeEngineNode(ctx, r.kind, 5000 + i * 77, undefined, r.veh ? VEH[r.veh]?.voice : undefined);
         r.lp = ctx.createBiquadFilter();
         r.lp.type = 'lowpass';
         r.panner = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: sp.refDistance, maxDistance: sp.maxDistance, rolloffFactor: sp.rolloff });

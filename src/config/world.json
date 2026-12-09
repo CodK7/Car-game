@@ -1,9 +1,9 @@
 {
   "seed": 1407,
   "spawn": {
-    "x": 1650,
-    "z": -2350,
-    "heading_deg": 200
+    "x": 1930,
+    "z": -2300,
+    "heading_deg": 150
   },
   "sandColor": {
     "loose": [

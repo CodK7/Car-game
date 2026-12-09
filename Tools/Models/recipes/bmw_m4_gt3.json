@@ -1,0 +1,37 @@
+{
+  "_doc": "Recipe for Tools/Models/import_glb.mjs: 'BMW M4 GT3 EVO (G82) 2025' FBX export the user owns (Assets/cars/bmw_m4_gt3_2025, local use only), converted with fbx2glb.mjs. Source is in metres, centred, front +z, so it is only turned 180 deg. The maker roundel in TEX_Details_EXT_D.png is painted over before conversion (Tools/Models/mask_logo.py) and the decal material MAT_Alpha_01 (M4 / GT3 / maker logos) is dropped, so no real logo ships. Brake calipers sit inside the wheel groups but must not spin with the wheel, so they are dropped. [|] is the path|material separator.",
+  "scale": 1,
+  "rotateY": 180,
+  "wheel": "3DWheel (Front|Rear) (L|R)",
+  "tyre": "[|]Tire:BMW_M4GT3",
+  "texMax": 512,
+  "interior": "SM_Interior|ANC_SteeringWheel|ANC_Door|D_Body|Carbon_3|MAT_Details_INT|MAT_Details_Add",
+  "ratio": {
+    "paint": 0.75,
+    "trim": 0.5,
+    "black": 0.5,
+    "lens": 0.6,
+    "tail": 0.6,
+    "alu": 0.5,
+    "rubber": 0.45
+  },
+  "rules": [
+    ["[|]BMW:MAT_Alpha_01", "drop"],
+    ["SM_Brake_", "drop"],
+    ["SM_Root_M4_GT3_EVO", "drop"],
+    ["[|]Tire:BMW_M4GT3", "rubber", { "tex": true }],
+    ["[|]BMW:MAT_Tire_Hub", "alu", { "tex": true }],
+    ["[|]BMW:MAT_Tire_Disk", "trim", { "tex": true }],
+    ["[|]BMW:MAT_GT3_EVO_car_paint", "paint"],
+    ["SM_FrontKit.*[|]BMW:MAT_Lights", "lens", { "tex": true, "opacity": 1 }],
+    ["SM_RearKit.*[|]BMW:MAT_Lights", "tail", { "tex": true }],
+    ["SM_FrontKit.*[|]BMW:MAT_Glass_002", "glass", { "opacity": 0.22 }],
+    ["[|](glass:MAT_Glass1|BMW:MAT_Glass)", "glass"],
+    ["[|]carbon_1:", "black", { "tex": true }],
+    ["[|]BMW:MAT_Details_(INT|Add)", "interior", { "tex": true }],
+    ["[|]BMW:MAT_Details_Grid", "black", { "tex": true }],
+    ["[|]BMW:MAT_Details_Chassis", "under", { "tex": true }],
+    ["[|]BMW:MAT_Details_", "trim", { "tex": true }],
+    [".", "trim"]
+  ]
+}

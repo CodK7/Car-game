@@ -10,6 +10,11 @@ const runs = [
   ['drive-ultra', 'mode=drive&quality=ultra&nosave'],
   ['drive-legendary', 'mode=drive&quality=legendary&nosave'],
   ['old-car-param', 'mode=drive&quality=low&nosave&veh=lc70'],
+  // hand-made maps (src/world/maps)
+  ['map-circuit', 'map=circuit&quality=low&debug&nosave'],
+  ['map-highway', 'map=highway&quality=medium&nosave&spawn=outbound'],
+  ['map-city', 'map=city&quality=high&nosave&veh=bmw_m4_gt3&lang=en'],
+  ['map-city-fly', 'map=city&mode=fly&quality=low'],
 ];
 const server = await startServer();
 const browser = await launch({ headless: true, width: 960, height: 540 });

@@ -67,5 +67,20 @@
       "wheels": true
     },
     "wheel": {"style": "multispoke", "spokes": 5, "rim": "#b9bcbf", "face": "#b9bcbf", "lip": "#d0d2d4"}
+  },
+  "bmw_m4_gt3": {
+    "base": "patrol",
+    "paint": "#e9eaec",
+    "model": {
+      "url": "local/bmw_m4_gt3.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.3,0.62,0.32],
+      "bonnet": [0,0.72,-1.25],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style": "multispoke", "spokes": 10, "rim": "#1d1e20", "face": "#1d1e20", "lip": "#2a2b2d"}
   }
 }

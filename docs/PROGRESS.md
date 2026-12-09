@@ -24,6 +24,58 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U8 — Jeep Wrangler JL + Land Cruiser LC100 (local models) | DONE (local only) | 100 tests, smoke 7/7, Low FPS 34–54 (Edge), `docs/evidence/u8_*_front.jpg` |
 | U9 — fence + map edge, lobby, suspension/damage, dust, RAGE 9, new village, LC76 pickup | DONE (RAGE 9 not usable on this GPU) | 113 tests, smoke 7/7, each feature checked in the Browser pane |
 | U10 — stutter fix, LC200 + GMC Typhoon (local), new lobby, AI image prompts | DONE | Low frame 22 → 10 ms (`__app.measure`), tests + build + smoke green, lobby checked in the Browser pane |
+| U11 — 3 hand-made maps, studied spawns, BMW M4 GT3 (local), race physics, per-car engine voices, cameras, Sketchfab downloads | DONE (sound not judged by ear; maps not FPS-measured on the UHD 630) | 137 tests, smoke 11/11 (4 map runs), maps + lobby + camera checked in the Browser pane |
+
+## U11 — maps, spawns, GT3, physics, sound, cameras (DONE, 2026-12-09)
+
+One overnight request from the user (no questions allowed). All of it is in this phase.
+
+**3 hand-made maps** (`src/world/maps/`, data in `src/config/maps.json`), picked in the lobby (world tab) or with `?map=circuit|highway|city`. They are procedural and original, built from a small kit (`mapKit.ts`: Catmull-Rom paths, a function ground with surface kinds, obstacle circle hash, batched meshes, LOD ground tiles).
+- `circuit` (Sharqiya Circuit): a 4.3 km closed loop with min radius 38 m. It has kerbs with a bump profile, gravel traps on the outside of fast corners, a pit lane with wall, garages, control tower, grandstands, a start gantry, 20 grid boxes, Armco and palms.
+- `highway` (Coastal Highway): a 9.3 km divided road with 3 lanes each way, shoulders, a median barrier and lamps, guardrails on curves, gantries, a rest area (fuel, shop, mosque, parking) and a wadi crossing.
+- `city` (City Centre): a street grid with a boulevard, avenues, a roundabout with a monument, a corniche with promenade and sea wall, towers / mid-rise / low-rise blocks, a grand mosque, parks and parking.
+- Physics heights equal the drawn heights. Each surface has its own grip and looseness (asphalt 1.0, kerb, grass, gravel, sand; `SimGround.gripAt`). Gravel is loose, so tyres sink in it through the sand model.
+- On the hand-made maps:
+  - Missions are off, with a note in the menu: they are laid out on the real desert.
+  - Part-time 4x4s start in 2H with the lockers out.
+  - The credits say "Procedural map (original)".
+- Node build cost: circuit 0.1 + 0.9 s, highway 0.2 + 1.9 s, city 0.03 + 0.9 s (data + meshes). Triangles: 0.31 M / 0.61 M / 0.57 M.
+
+**Studied spawns** (3 per map, `tests/maps.test.ts`):
+- Every spawn is on paved ground (grip > 0.85) and flat under the whole footprint (normal.y > 0.99). Each is > 3.5 m from any obstacle and faces along the road.
+- A car settles and drives 8 s from each spawn with no impact.
+- Wahiba was measured on the real DEM:
+  - The old U3 camp spawn sat on a 15° loose slope. The new one is (1930, −2300): firm, flat, with a 46 m dune ahead.
+  - Al Mintarib road: the paved road 376 m from the town, in the right-hand lane.
+  - High dunes (−720, −4980): a firm floor with 83 m of relief.
+- The lobby lists the spawns of the loaded map and teleports the car (`App.teleport`).
+
+**BMW M4 GT3 EVO** (the user's own exported model, local only like U8, `localOnly: true`, logos masked by `Tools/Models/mask_logo.py`).
+- Physics added for it (all cars use the same code):
+  - per-surface grip, ABS, tyre load sensitivity and aero downforce/drag
+  - sequential gearbox and clutch-type LSD
+  - traction control and an implicit viscous brake core
+- Measured (`tests/gt3.test.ts`):
+  - 0–100 km/h 3.85 s, 0–200 km/h 9.3 s, top speed 283 km/h
+  - downforce 1.1 kN at 100 km/h, 4.4 kN at 200 km/h
+  - 100–0 km/h 29.3 m with ABS (31.4 m locked)
+  - skidpad 1.59 g at 118 km/h
+
+**Engine voices:** every car has its own voice in `audio.json` (`vehicles.<car>.voice`, merged over the I6/V6/V8 family by `engineVoice`): bank formants, pulse width, cylinder variance, knock, valvetrain, intake and tune. Remote cars in multiplayer use the sender's voice. The voices are set by numbers from the engine type. They were not judged by ear (no one to listen overnight), so realism is **unverified**. No downloaded audio is used (CC0/legal rule).
+
+**Cameras** (`src/vehicle/cameras.ts`, `src/config/camera.json`):
+- Mode bugs fixed:
+  - Switching mode now resets the orbit. Before, a chase orbit carried into the bonnet view.
+  - The lobby orbit kept adding to `yawOff`, so after entering the game the camera spun through several turns while easing back. The angle is now wrapped.
+- Smoothing is frame-rate independent (exp decay).
+- The chase distance and height scale with the car's size.
+- New `far` chase mode.
+- The chase camera is pulled in front of terrain and obstacles (buildings, walls, barriers).
+- The cockpit can look around with the right stick too.
+- Body eye points are cached instead of rebuilt every frame.
+- Covered by `tests/cameras.test.ts`.
+
+**Sketchfab:** 15 free car models were downloaded with the user's account into `Car game/Sketchfab_Cars/` (git-ignored, local only). Their licenses (CC BY / CC BY-NC) and authors are in its README. As asked, none is in the game: each needs the user's approval first.
 
 ## U10 — smoothness, LC200 + GMC, lobby redesign (DONE, 2026-11-23)
 

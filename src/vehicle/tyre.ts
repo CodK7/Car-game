@@ -15,6 +15,8 @@ export interface TyreSpec {
   sidewall_m: number; // sidewall height (for bulge / deflection)
   /** rear-axle friction scale (drift balance: < 1 = rear lets go before the front). Optional, default 1. */
   rearGrip?: number;
+  /** load sensitivity: fractional drop of peak μ per unit of (load / static corner load − 1). Racing slicks ~0.1-0.2. */
+  loadSens?: number;
 }
 
 export interface TyreState {

@@ -219,6 +219,20 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 - **U8.4 Evidence kept as small JPGs** (`docs/evidence/u8_*_front.jpg`) so the public repo carries little of the third-party look.
 - **U8.5 New devDeps**: `@gltf-transform/core|functions|extensions@4`, `assimpjs` (build tools only, not shipped).
 
+## U11 — maps, spawns, GT3, physics, sound, cameras (2026-12-09)
+
+1. **Hand-made maps are procedural code, not imported scenes.** They stay original (legal rule), are tiny on disk, and give exact physics = visuals. The real Wahiba desert stays the default map; a map change reloads the page (the world is built at boot), keeping the car and the lobby tab.
+2. **Surface grip and looseness per kind** (`maps.json` `surfaces`). ASSUMPTION: grip asphalt 1.0, shoulder 0.97, concrete 0.95, pavers 0.93, paint 0.9, kerb 0.88, grass 0.55; loose surfaces keep high grip but sink through the sand model: dirt 0.9 (loose 0.22), gravel 0.85 (loose 0.62), sand 0.9 (loose 0.7). Grip multiplies the tyre's own μ; values from typical published friction ratios, not measured.
+3. **No sand deformation on the hand-made maps**: the deformation uniforms go to a stub. Ruts in gravel still affect the physics but are not drawn (acceptable: gravel traps are short).
+4. **Missions are Wahiba-only**: their gates and targets are real-desert coordinates. Off-Wahiba the menu shows a note instead of starting a broken mission.
+5. **Spawns are measured, not guessed** (`tests/maps.test.ts`). The Wahiba camp spawn moved from (1650, −2350, 200°) to (1930, −2300, 150°), because the old one was on a 15° loose slope; `world.json` follows.
+6. **Circuit/highway/city dimensions** (lane 3.65 m, shoulder 3 m, track 14 m wide, kerb 1.3 m, gravel 26 m, city lane 3.5 m, kerb height 0.15 m) are typical published road/track standards. ASSUMPTION, not taken from a specific real place.
+7. **BMW M4 GT3 figures** (590 hp, 700 Nm, 7500 rpm limiter, 1300 kg, sequential 6-speed, LSD preload/ramps, aero coefficients, ABS/TC thresholds) are public-source estimates for the GT3 class. ASSUMPTION (BoP changes them race to race). Model logos masked; local only, never shared.
+8. **Brake implicit viscous core**: below the lock-up speed the brake torque is solved implicitly (no chatter at 120 Hz) instead of explicit Coulomb friction. A numerical choice, not a real-world figure.
+9. **Engine voices are synthesised, not sampled.** The user asked for real sounds and free sound sites, but downloaded recordings would break the CC0/legal rule unless each is CC0. They also could not be judged by ear overnight. Each car instead gets voice parameters from its real engine layout (cylinders, firing order, bore/stroke feel). If the user later supplies CC0 recordings, the sample path in `audio.json` can take them.
+10. **Chase camera collision** uses the physics obstacle circles and the ground height. It is cheap: one spatial query and 12 probes per frame. The camera pulls in at once and eases back out (1.5/s), so it does not pump. ASSUMPTION: `camera.json` values are tuned by feel.
+11. **Sketchfab models are downloaded only**, as the user asked, and stay outside git. Several are CC BY-NC (no commercial use). All are fan models of real cars, so logos must be masked before any import.
+
 ## U10 — smoothness, LC200 + GMC, lobby (2026-11-23)
 
 1. Interpolation instead of a variable physics step: physics stays deterministic at 120 Hz, and only the drawn pose is blended. The audio and HUD still read the true state.

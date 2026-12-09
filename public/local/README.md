@@ -11,6 +11,7 @@ only: everything in this folder except this README is ignored by git and must no
 | `lc76.glb` | `bodies.json` → `lc76.model` | `import_glb.mjs` + `recipes/lc76.json` from the GLB "Toyota Land Cruiser 2016 (76)" in `Assets/cars/lc76_2016` (user-owned) |
 | `lc200.glb` | `bodies.json` → `lc200.model` | `import_glb.mjs` + `recipes/lc200.json` from `Assets/cars/lc200_2017` (user-owned) |
 | `gmc_typhoon.glb` | `bodies.json` → `gmc.model` | `import_glb.mjs` + `recipes/gmc_typhoon.json` from `Assets/cars/gmc_typhoon_1992/source` (user-owned) |
+| `bmw_m4_gt3.glb` | `bodies.json` → `bmw_m4_gt3.model` | `fbx2glb.mjs` then `import_glb.mjs` + `recipes/bmw_m4_gt3.json` from the FBX in `Assets/cars/bmw_m4_gt3_2025/fbx` (user-owned); the maker roundel on `TEX_Details_EXT_D.png` is painted out first with `Tools/Models/mask_logo.py` |
 
 If a file is missing the game silently uses the procedural body.
 
@@ -29,6 +30,10 @@ node Tools/Models/import_glb.mjs Tools/Models/recipes/lc100.json <work>/lc_raw.g
 node Tools/Models/import_glb.mjs Tools/Models/recipes/lc76.json Assets/cars/lc76_2016/toyota_land_cruiser_2016__76.glb public/local/lc76.glb
 node Tools/Models/import_glb.mjs Tools/Models/recipes/lc200.json Assets/cars/lc200_2017/toyota_land_cruiser_j200_2017.glb public/local/lc200.glb
 node Tools/Models/import_glb.mjs Tools/Models/recipes/gmc_typhoon.json Assets/cars/gmc_typhoon_1992/source/GMC_Typhoon_1992_FH6_Sketchfab.glb public/local/gmc_typhoon.glb
+# BMW M4 GT3: work on a copy of the fbx folder (the logo mask edits the texture in place)
+uv run --no-project --with pillow python -I Tools/Models/mask_logo.py <work>/TEX_Details_EXT_D.png
+node Tools/Models/fbx2glb.mjs <work>/FINAL_MODEL_GT325.fbx <work>/bmw_raw.glb
+node Tools/Models/import_glb.mjs Tools/Models/recipes/bmw_m4_gt3.json <work>/bmw_raw.glb public/local/bmw_m4_gt3.glb
 ```
 
 `node Tools/Models/inspect_glb.mjs <file.glb> [filter]` lists meshes and materials when writing a recipe.

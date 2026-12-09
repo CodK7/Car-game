@@ -32,6 +32,9 @@ export class NetClient {
   private hr = new THREE.Vector3();
   messages: string[] = [];
 
+  /** map this client plays on (src/world/maps): players on other maps are not shown */
+  map = 'wahiba';
+
   constructor(readonly url: string, readonly drive: DriveSession, readonly audio: AudioSystem | null, readonly bodyFactory: BodyFactory | null) {
     this.connect();
   }
@@ -45,7 +48,7 @@ export class NetClient {
     }
     this.ws.onopen = () => {
       this.status = 'online';
-      this.ws!.send(JSON.stringify({ t: 'hello', kind: this.drive.kind, paint: this.drive.paint ?? null }));
+      this.ws!.send(JSON.stringify({ t: 'hello', kind: this.drive.kind, paint: this.drive.paint ?? null, map: this.map }));
     };
     this.ws.onclose = () => {
       if (this.status !== 'room full') this.status = 'offline';
@@ -69,6 +72,8 @@ export class NetClient {
       const ids = new Set<number>();
       for (const p of m.players) {
         if (p.id === this.id) continue;
+        // another map: not in this world
+        if ((p.map ?? 'wahiba') !== this.map) continue;
         ids.add(p.id);
         let r = this.remotes.get(p.id);
         if (!r || r.kind !== p.kind) {
@@ -151,8 +156,9 @@ export class NetClient {
       g.vel.fromArray(tmp.v);
       g.updateFrame();
       r.view.update();
-      const kind = (audioCfg.vehicles as Record<string, { engine: string }>)[r.kind]?.engine === 'V8' ? 'V8' : 'I6';
-      this.audio?.setRemote('net' + r.id, kind, g.pos, g.vel, r.rpm, r.thr, r.thr);
+      const eng = (audioCfg.vehicles as unknown as Record<string, { engine?: string }>)[r.kind]?.engine;
+      const kind = eng === 'V8' || eng === 'V6' ? eng : 'I6';
+      this.audio?.setRemote('net' + r.id, kind, g.pos, g.vel, r.rpm, r.thr, r.thr, r.kind);
     }
     this.sendT += dt;
     const ws = this.ws;

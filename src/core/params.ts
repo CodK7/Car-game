@@ -34,5 +34,7 @@ export const P = {
   deform: q.get('deform') ?? '', // deformation resolution override for benchmarking
   auto: q.has('autodrive'), // hold throttle automatically (for automated checks)
   nosave: q.has('nosave'),
+  map: q.get('map') ?? '', // wahiba | circuit | highway | city (else the lobby choice)
+  spawn: q.get('spawn') ?? '', // spawn point id of the map (src/config/maps.json)
   raw: q,
 };

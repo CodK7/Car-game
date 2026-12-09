@@ -10,6 +10,7 @@ import { VEHICLES, driveText } from './game/game';
 import { loadSave } from './game/save';
 import { SettingsUi } from './game/settingsUi';
 import { TouchControls } from './core/touch';
+import { MAP_IDS, mapInfo, isMapId, MapId } from './world/maps';
 
 const loading = document.getElementById('loading')!;
 const msg = loading.querySelector('.msg') as HTMLElement;
@@ -48,15 +49,36 @@ function mapCard(): string {
   return `<div class="map"${imgVar('map')}>${art}<svg viewBox="0 0 280 190" preserveAspectRatio="xMidYMid slice"><g transform="translate(70 150)"><circle r="10" fill="#ff7b35" fill-opacity=".3"/><circle r="4.5" fill="#ff7b35" stroke="#fff3e2" stroke-width="1.5"/><text x="12" y="4" font-size="11" font-weight="700" fill="#fff3e2" style="paint-order:stroke" stroke="#1b0f08" stroke-width="3">${t('lobby.map.pin')}</text></g></svg><div class="cap">${t('lobby.map')}</div></div>`;
 }
 
+/** small line icons of the maps (lobby map picker) */
+const MAP_ICON: Record<MapId, string> = {
+  wahiba: '<path d="M2 17c3-5 6-6 9-3s5 1 7-3 3-2 4-1"/><path d="M2 21c4-3 8-3 11-1s6 1 9-1"/>',
+  circuit: '<path d="M6 19c-3 0-4-3-2-5l5-6c2-2 5-3 7-1s1 4-1 5-1 3 1 3h2c2 0 3 2 2 3s-2 1-3 1z"/><path d="M9 5v-2h3v2"/>',
+  highway: '<path d="M9 22 11 2M15 22 13 2"/><path d="M12 20v-2M12 14v-2M12 8v-2"/><path d="M3 22 9 2M21 22 15 2" stroke-opacity=".5"/>',
+  city: '<path d="M3 21h18M5 21V9h5v12M10 21V4h6v17M16 21v-9h4v9"/><path d="M7 12h1M7 15h1M12 7h2M12 10h2M12 13h2"/>',
+};
+/** world tab: the big Wahiba card (real desert only), the map picker and the spawn points of the loaded map */
+function mapsHtml(): string {
+  const ar = getLang() === 'ar';
+  const cards = MAP_IDS.map((id) => {
+    const m = mapInfo(id);
+    return `<button class="mapb${id === activeMap ? ' on' : ''}" data-map="${id}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MAP_ICON[id]}</svg><b>${ar ? m.name_ar : m.name}</b><span>${ar ? m.desc_ar : m.desc}</span></button>`;
+  }).join('');
+  const info = mapInfo(activeMap);
+  const cur = app?.spawnId || prefs.spawn[activeMap] || info.spawns[0].id;
+  const spawns = `<div class="group"><span>${t('lobby.spawn')}</span>` +
+    info.spawns.map((s) => `<button data-spawn="${s.id}" class="${s.id === cur ? 'on' : ''}">${ar ? s.name_ar : s.name}</button>`).join('') + '</div>';
+  return (activeMap === 'wahiba' ? mapCard() : '') + `<div class="maps">${cards}</div>` + spawns;
+}
+
 type Mode = 'free' | 'missions' | 'mp';
-interface LobbyPrefs { mode: Mode; server: string; hour: number | null; damage: boolean }
+interface LobbyPrefs { mode: Mode; server: string; hour: number | null; damage: boolean; map: MapId; spawn: Record<string, string> }
 const LOBBY_KEY = 'wahiba.lobby';
 const HOURS: [string, number][] = [['dawn', 6.2], ['morning', 9], ['noon', 12.5], ['sunset', 17.6]];
 function loadPrefs(): LobbyPrefs {
-  const d: LobbyPrefs = { mode: P.mp ? 'mp' : 'free', server: P.server || '', hour: null, damage: true };
+  const d: LobbyPrefs = { mode: P.mp ? 'mp' : 'free', server: P.server || '', hour: null, damage: true, map: 'wahiba', spawn: {} };
   try {
     const j = JSON.parse(localStorage.getItem(LOBBY_KEY) || '{}');
-    return { ...d, ...j, mode: P.mp ? 'mp' : j.mode === 'mp' ? 'free' : (j.mode ?? d.mode) };
+    return { ...d, ...j, map: isMapId(j.map) ? j.map : 'wahiba', spawn: j.spawn && typeof j.spawn === 'object' ? j.spawn : {}, mode: P.mp ? 'mp' : j.mode === 'mp' ? 'free' : (j.mode ?? d.mode) };
   } catch {
     return d;
   }
@@ -65,7 +87,15 @@ const prefs = loadPrefs();
 function savePrefs(): void {
   try { localStorage.setItem(LOBBY_KEY, JSON.stringify(prefs)); } catch { /* private mode: keep in memory */ }
 }
+/** the map this page loads: ?map= wins, else the lobby choice */
+const activeMap: MapId = isMapId(P.map) ? P.map : prefs.map;
+const TAB_KEY = 'wahiba.lobbyTab';
 let tab = 'car';
+try {
+  // a map change reloads the page: come back to the world tab
+  tab = sessionStorage.getItem(TAB_KEY) || 'car';
+  sessionStorage.removeItem(TAB_KEY);
+} catch { /* storage blocked */ }
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const skip = P.raw.has('play') || (typeof navigator !== 'undefined' && navigator.webdriver === true);
 
@@ -99,7 +129,7 @@ function renderTexts(): void {
   modesEl.innerHTML = (['free', 'missions', 'mp'] as Mode[]).map((m) =>
     `<button class="mode${prefs.mode === m ? ' on' : ''}" data-mode="${m}"${imgVar('mode_' + m)}>${svgIco(m)}<b>${t('lobby.mode.' + m)}</b><span>${t('lobby.mode.' + m + '.d')}</span></button>`).join('') +
     (prefs.mode === 'mp' ? `<label class="field">${t('lobby.server')}<input class="server" placeholder="ws://${location.hostname || 'localhost'}:8787" value="${prefs.server.replace(/"/g, '')}"></label>` : '');
-  worldEl.innerHTML = mapCard() + `<div class="group"><span>${t('lobby.time')}</span>` +
+  worldEl.innerHTML = mapsHtml() + `<div class="group"><span>${t('lobby.time')}</span>` +
     [['auto', null] as [string, number | null], ...HOURS].map(([k, h]) => `<button data-hour="${h ?? ''}" class="${prefs.hour === h ? 'on' : ''}">${t('lobby.time.' + k)}</button>`).join('') + '</div>' +
     `<div class="group"><span>${t('lobby.damage')}</span><button data-damage="1" class="${prefs.damage ? 'on' : ''}">${t('lobby.on')}</button><button data-damage="0" class="${prefs.damage ? '' : 'on'}">${t('lobby.off')}</button></div>`;
   for (const b of loading.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
@@ -152,6 +182,26 @@ loading.addEventListener('click', (e) => {
     if (app && prefs.hour != null) app.tod.hour = prefs.hour;
     savePrefs();
     renderTexts();
+  } else if (b.dataset.map) {
+    const id = b.dataset.map;
+    if (!isMapId(id) || id === activeMap) return;
+    // a different world: reload into it (the world is built at boot), keeping the car and the world tab
+    prefs.map = id;
+    savePrefs();
+    try { sessionStorage.setItem(TAB_KEY, 'world'); } catch { /* storage blocked */ }
+    const q = new URLSearchParams(location.search);
+    q.set('map', id);
+    q.set('veh', chosen);
+    for (const k of ['spawn', 'x', 'z', 'heading']) q.delete(k);
+    location.search = q.toString();
+    return;
+  } else if (b.dataset.spawn) {
+    const id = b.dataset.spawn;
+    prefs.spawn[activeMap] = id;
+    savePrefs();
+    if (app?.drive) app.teleport(id);
+    else if (app) app.spawnId = id;
+    renderTexts();
   } else if (b.dataset.damage) {
     prefs.damage = b.dataset.damage === '1';
     savePrefs();
@@ -169,6 +219,7 @@ function enter(): void {
     q.set('mp', '');
     if (prefs.server) q.set('server', prefs.server);
     q.set('veh', chosen);
+    q.set('map', activeMap);
     q.set('play', '');
     location.search = q.toString();
     return;
@@ -191,6 +242,8 @@ function enter(): void {
 async function boot(): Promise<void> {
   renderTexts();
   app = new App(canvas);
+  app.mapId = activeMap;
+  app.spawnId = prefs.spawn[activeMap] ?? '';
   settingsUi = new SettingsUi(app);
   try {
     await app.init((m) => {

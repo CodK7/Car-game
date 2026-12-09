@@ -58,12 +58,22 @@
   },
   "turbo": { "whineHzMin": 2400, "whineHzMax": 7800, "whineGain": 0.05, "hissGain": 0.04, "flutterHz": 21, "flutterGain": 0.18, "flutterTime": 0.55 },
   "vehicles": {
-    "patrol": { "engine": "I6", "flutter": 1.0, "whineLow4L": 0.05, "tuned": 1.0 },
-    "jeep": { "engine": "V6", "flutter": 0, "whineLow4L": 0.05, "tuned": 1.0 },
-    "lc100": { "engine": "V8", "flutter": 0, "whineLow4L": 0.04, "tuned": 1.0 },
-    "lc76": { "engine": "V6", "flutter": 0, "whineLow4L": 0.06, "tuned": 1.0 },
-    "lc200": {"engine": "V8", "flutter": 0, "whineLow4L": 0.04, "tuned": 1},
-    "gmc": {"engine": "V6", "flutter": 1, "whineLow4L": 0, "tuned": 1}
+    "_voice": "each car's own voice: partial engine config merged over its family (engines.I6/V6/V8; tune merged one level deeper). gearWhine = straight-cut race gearbox whine in every gear. ASSUMPTION: voices are set by ear from the engine type (bore/stroke, firing, exhaust layout), not measured from recordings.",
+    "patrol": { "engine": "I6", "flutter": 1.0, "whineLow4L": 0.05, "tuned": 1.0,
+      "voice": { "_why": "4.8 L TB48DE straight six (the I6 family was voiced on it): long stroke, deep and even, induction roar under load", "bankFormants": [[112,505,1320],[124,545,1470]], "pulseWidthMs": 2.75, "intake": 0.26 } },
+    "jeep": { "engine": "V6", "flutter": 0, "whineLow4L": 0.05, "tuned": 1.0,
+      "voice": { "_why": "3.6 L 60-deg Pentastar: smooth, higher revving, thinner note", "bankFormants": [[134,600,1620],[148,655,1780]], "pulseWidthMs": 2.2, "cylVar": 0.04, "intake": 0.3 } },
+    "lc100": { "engine": "V8", "flutter": 0, "whineLow4L": 0.04, "tuned": 1.0,
+      "voice": { "_why": "4.7 L 2UZ-FE V8 (the V8 family was voiced on it): lazy and deep, the uneven bank burble of an older cross-plane V8", "bankFormants": [[90,420,1130],[102,462,1280]], "pulseWidthMs": 3.3, "cylVar": 0.06, "knock": 0.38 } },
+    "lc76": { "engine": "V6", "flutter": 0, "whineLow4L": 0.06, "tuned": 1.0,
+      "voice": { "_why": "4.0 L 1GR V6 in a work truck: lower, gruffer, more valvetrain", "bankFormants": [[112,505,1350],[124,548,1480]], "pulseWidthMs": 2.7, "cylVar": 0.08, "mech": 0.09, "intake": 0.28, "tune": { "rasp": 0.7 } } },
+    "lc200": {"engine": "V8", "flutter": 0, "whineLow4L": 0.04, "tuned": 1,
+      "voice": { "_why": "4.6 L 1UR V8: smoother and a little higher than the 2UZ, quad-cam whirr", "bankFormants": [[99,465,1240],[112,505,1400]], "pulseWidthMs": 2.9, "cylVar": 0.035, "knock": 0.25, "mech": 0.09 } },
+    "gmc": {"engine": "V6", "flutter": 1, "whineLow4L": 0, "tuned": 1,
+      "voice": { "_why": "4.3 L 90-deg V6 turbo: deep for a V6, boomy single exhaust", "bankFormants": [[108,490,1320],[119,530,1450]], "pulseWidthMs": 2.8, "cylVar": 0.07, "tune": { "boom": 0.65, "rasp": 0.5 } } },
+    "bmw_m4_gt3": {"engine": "I6", "flutter": 0.5, "whineLow4L": 0, "tuned": 1, "gearWhine": 0.05,
+      "voice": { "_why": "3.0 L P58 race I6, straight-through race exhaust: hard, high, raspy; crackles on lift, bangs on the limiter and on flat-shifts", "bankFormants": [[165,790,2150],[178,850,2350]], "pulseWidthMs": 1.6, "cylVar": 0.025, "jitter": 0.03, "knock": 0.02, "mech": 0.1, "crackle": 1.4, "limiterPops": 1.5, "intake": 0.36, "gain": 0.85,
+        "tune": { "burbleTime": 0.8, "burbleMinRpm": 4000, "burbleCrackle": 0.45, "burbleBang": 0.12, "limiterBang": 0.6, "cutReleaseBang": 1.0, "rasp": 0.95, "boom": 0.25 } } }
   },
   "surface": {
     "scrubGain": 0.16, "scrubHzLoose": 700, "scrubHzHard": 2200, "scrubPsiRef": 32,
