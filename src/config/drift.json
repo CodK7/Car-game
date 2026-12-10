@@ -1,5 +1,17 @@
 {
   "_doc": "Drift / hajwala layer (src/game/driveController.ts, src/game/driveSession.ts). assist = automatic counter-steer toward the direction of travel while the body slides: (slip - deadband + rateGain[s] * slip rate) / steering lock, faded by fadeWithInput * |player steer|; past maxAngleDeg the throttle is cut linearly over throttleFadeDeg down to minThrottle (settings: Drift assist). hud = drift angle + combo score. Angles in degrees, speeds in m/s.",
   "assist": { "gain": 1.0, "deadbandDeg": 2, "minSpeed": 2.5, "fadeWithInput": 0.3, "rateGain": 0.2, "maxAngleDeg": 35, "throttleFadeDeg": 15, "minThrottle": 0.25 },
-  "hud": { "minAngleDeg": 12, "minSpeed": 6, "comboTimeout": 1.6, "pointsPerDegMps": 0.05, "multStepPoints": 400, "maxMult": 5 }
+  "hud": { "minAngleDeg": 12, "minSpeed": 6, "comboTimeout": 1.6, "pointsPerDegMps": 0.05, "multStepPoints": 400, "maxMult": 5, "loseSeverity": 0.04, "creditsPerPoint": 0.04 },
+  "kit": {
+    "_doc": "Drift mode (lobby mode 'drift'): this kit is fitted on top of the car's garage build (same ops as parts.json, plus max / min / include). ASSUMPTION: a typical street drift build, not a measured car: angle kit (more lock, little high-speed reduction), welded rear diff, traction control off, stiffer rear anti-roll bar (the rear lets go first), hydraulic handbrake. Harder (lower-grip) rear tyres were tried and cut the held drift time on every 4x4 (tests/drift.test.ts), so the tyres stay stock. Part-time and full-time 4x4s get a rear-drive 2H mode for it.",
+    "effects": [
+      { "path": "steer.maxDeg", "op": "max", "value": 50 },
+      { "path": "steer.speedReduce", "op": "min", "value": 0.18 },
+      { "path": "driveline.rearLocker", "op": "set", "value": true },
+      { "path": "driveline.tc", "op": "set", "value": null },
+      { "path": "driveline.modes", "op": "include", "value": "2H" },
+      { "path": "susp.rear.antiRoll", "op": "mul", "value": 1.5 },
+      { "path": "brakes.handbrake", "op": "max", "value": 6000 }
+    ]
+  }
 }

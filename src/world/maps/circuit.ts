@@ -11,6 +11,7 @@ import {
   fence, grainTexture, gridMeshes, groundGrid, headingOf, horizonRing, ribbon, smoothPath, Pt, SURF,
 } from './mapKit';
 import { lamp, palm } from './mapProps';
+import { Breakables } from './breakables';
 
 const C = cfg.maps.circuit;
 const TR = C.track;
@@ -128,6 +129,7 @@ export function buildCircuit(): GameMapData {
 
   // ---- barriers (Armco) where they do not cut into another part of the track or the pit complex
   const obstacles = new CircleHash(12);
+  const bk = new Breakables();
   const barrierOff = (s: number, side: number): number => {
     const i = track.index(s);
     return kHalf + (gravel[i] === side ? TR.gravelW + 3 : TR.runoff);
@@ -350,8 +352,10 @@ export function buildCircuit(): GameMapData {
     // paddock lamps behind the garages
     for (let s = pitBld.s0; s < pitBld.s1; s += 40) {
       const [x, z] = track.point(s, pitBld.off + pitBld.depth / 2 + 6);
-      lamp(props.at(x, z), x, ground.heightAt(x, z), z, 9, 0, true, obstacles);
+      const y = ground.heightAt(x, z);
+      bk.add('lamp2', (b) => lamp(b, 0, 0, 0, 9, 0, true), x, y, z, 0, obstacles, 0.18, y + 9, 'lamp');
     }
+    for (const m of bk.build(matProp)) g.add(m);
     for (const m of [...props.meshes(matProp), ...veg.meshes(matProp)]) g.add(m);
     for (const m of fac.meshes(matFacade)) g.add(m);
     const ring = horizonRing(C.half + 30, baseH, '#c7a374', seed);
@@ -360,6 +364,6 @@ export function buildCircuit(): GameMapData {
     return { group: g, update };
   };
 
-  return { id: 'circuit', half: C.half, bounds: C.bounds, ground, obstacles, spawns, paths: [track, pit], build };
+  return { id: 'circuit', half: C.half, bounds: C.bounds, ground, obstacles, breakables: bk, spawns, paths: [track, pit], build };
 }
 

@@ -657,7 +657,7 @@ export function buildBody(spec: VehicleSpec, kindIn: string, paintHex?: string):
       else MODEL_EYE.delete(kind);
       if (bonnet) MODEL_BONNET.set(kind, bonnet);
       else MODEL_BONNET.delete(kind);
-    });
+    }, !!paintHex);
   return g;
 }
 

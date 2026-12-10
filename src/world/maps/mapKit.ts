@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { Obstacle, ObstacleSource } from '../../vehicle/vehicleSim';
 import type { Hardness } from '../../vehicle/damage';
+import type { Breakables } from './breakables';
 import type { Ground } from '../terrainData';
 import { hash2, smoothstep } from '../../core/rng';
 import mapsCfg from '../../config/maps.json';
@@ -295,7 +296,7 @@ export class CircleHash implements ObstacleSource {
 
   constructor(readonly cell = 12) {}
 
-  add(x: number, z: number, r: number, hard?: Hardness, top?: number): void {
+  add(x: number, z: number, r: number, hard?: Hardness, top?: number): Obstacle {
     const o: HashedObstacle = { x, z, r };
     if (hard) o.hard = hard;
     if (top !== undefined) o.top = top;
@@ -308,6 +309,7 @@ export class CircleHash implements ObstacleSource {
         if (!l) this.grid.set(k, (l = []));
         l.push(o);
       }
+    return o;
   }
 
   /** a wall (or kerbstone, barrier) from a to b as a chain of circles of radius r */
@@ -628,6 +630,8 @@ export interface GameMapData {
   obstacles: CircleHash;
   spawns: MapSpawn[];
   paths: Path[];
+  /** knock-down lamp posts / traffic lights (their obstacles are in `obstacles`) */
+  breakables: Breakables;
   /** render meshes (browser); the returned update runs every frame with the camera position (ground LOD) */
   build(): { group: THREE.Group; update(x: number, z: number): void };
 }

@@ -132,3 +132,45 @@ describe('damage model', () => {
     expect(t100(true)).toBeGreaterThan(t100(false) * 1.25);
   });
 });
+
+describe('breakable street furniture (U12)', () => {
+  const lamp = (z: number): Obstacle => ({ x: 0, z, r: 0.18, top: 9, hard: 'pole', breakAt: 4, mass: 180 });
+
+  it('a car at 54 km/h knocks a lamp post over and keeps going', () => {
+    const o = lamp(-12);
+    const sim = launch([o], 54);
+    run(sim, 2);
+    expect(o.broken).toBe(true);
+    expect(sim.breaks.length).toBe(1);
+    expect(sim.breaks[0].v).toBeGreaterThan(10);
+    expect(sim.pos.z).toBeLessThan(-14); // drove past the post
+    expect(Math.abs(sim.speed)).toBeGreaterThan(9); // lost some momentum, not stopped dead
+  });
+
+  it('a car creeping at 7 km/h is stopped by the post (it does not break)', () => {
+    const o = lamp(-4.5);
+    const sim = launch([o], 7);
+    run(sim, 3);
+    expect(o.broken).toBeFalsy();
+    expect(sim.breaks.length).toBe(0);
+    expect(sim.pos.z + sim.geo.zFront).toBeGreaterThan(o.z - 0.5);
+  });
+
+  it('the knocked-over mesh topples to the ground and the map can stand it back up', async () => {
+    const { Breakables } = await import('../src/world/maps/breakables');
+    const { CircleHash } = await import('../src/world/maps/mapKit');
+    const hash = new CircleHash(12);
+    const bk = new Breakables();
+    const o = bk.add('pole', (b) => b.box(0, 0, 0, 0.2, 9, 0.2, 0, '#888'), 0, 0, -12, 0, hash, 0.18, 9, 'lamp');
+    expect(bk.count).toBe(1);
+    const sim = launch([o], 54);
+    run(sim, 2);
+    expect(bk.knock(sim.breaks[0])).toBe(true);
+    const ang = () => (bk as unknown as { falls: { ang: number }[] }).falls[0]?.ang ?? -1;
+    let t = 0;
+    while (ang() >= 0 && t < 6) { bk.update(1 / 60); t += 1 / 60; }
+    expect(t).toBeLessThan(4); // a 9 m post is down within a few seconds
+    bk.reset();
+    expect(o.broken).toBe(false);
+  });
+});

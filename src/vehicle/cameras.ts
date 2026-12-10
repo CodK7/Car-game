@@ -36,6 +36,9 @@ export class VehicleCamera {
   /** obstacles the chase camera must stay out of (set by DriveSession.setWorld) */
   obstacles: ObstacleSource | null = null;
   private pos = new THREE.Vector3();
+  /** smoothed camera offset from the car (chase): easing the offset, not the world position, so the camera does not
+   * trail further behind the faster the car goes (a world-space lag of v / posRate metres) */
+  private off = new THREE.Vector3();
   private look = new THREE.Vector3();
   private smoothFwd = new THREE.Vector3(0, 0, -1);
   private shakeAmp = 0;
@@ -146,8 +149,12 @@ export class VehicleCamera {
     t.lerpVectors(this.look, t, this.reach);
     const gy = ground(t.x, t.z) + C.groundClear;
     if (t.y < gy) t.y = gy;
-    if (!this.init) this.pos.copy(t);
-    else this.pos.lerp(t, ease(C.posRate, dt));
+    t.sub(v.pos);
+    if (!this.init) this.off.copy(t);
+    else this.off.lerp(t, ease(C.posRate, dt));
+    this.pos.copy(v.pos).add(this.off);
+    const gy2 = ground(this.pos.x, this.pos.z) + C.groundClear * 0.6;
+    if (this.pos.y < gy2) this.pos.y = gy2;
     cam.position.copy(this.pos);
     cam.up.set(0, 1, 0);
     cam.lookAt(this.look);
@@ -174,6 +181,7 @@ export class VehicleCamera {
       if (!hit && near)
         for (const o of near) {
           // obstacle circles: a wall/building blocks the view up to its top (no top = tall)
+          if (o.broken) continue; // knocked-down lamp post
           const r = o.r + C.obstaclePad;
           if ((x - o.x) * (x - o.x) + (z - o.z) * (z - o.z) < r * r && (o.top === undefined || y < o.top + C.obstaclePad)) {
             hit = true;

@@ -11,6 +11,7 @@ import {
   fence, grainTexture, gridMeshes, groundGrid, headingOf, horizonRing, ribbon, rotY, smoothPath, smoothstep, Pt, vnoise,
 } from './mapKit';
 import { lamp, palm, parkedCar } from './mapProps';
+import { Breakables } from './breakables';
 
 const H = cfg.maps.highway;
 const R = H.road;
@@ -101,6 +102,7 @@ export function buildHighway(): GameMapData {
 
   // ---- obstacles
   const obstacles = new CircleHash(12);
+  const bk = new Breakables();
   // median barrier (New Jersey profile, 0.81 m)
   for (let s = 0; s < L; s += 0.5) {
     const [x, z] = road.point(s, 0);
@@ -311,7 +313,8 @@ export function buildHighway(): GameMapData {
       }
       for (let s = apS0 + 10; s < apS1; s += 35) {
         const [px, pz] = P(s, apO0 + 34);
-        lamp(props.at(px, pz), px, ground.heightAt(px, pz), pz, 9, 0, true, obstacles);
+        const py = ground.heightAt(px, pz);
+        bk.add('lamp2', (b) => lamp(b, 0, 0, 0, 9, 0, true), px, py, pz, 0, obstacles, 0.18, py + 9, 'lamp');
       }
       for (let i = 0; i < 17; i++) {
         if (rnd() < 0.45) continue;
@@ -344,6 +347,7 @@ export function buildHighway(): GameMapData {
       }
     }
     for (const m of [...props.meshes(matProp), ...veg.meshes(matProp)]) g.add(m);
+    for (const m of bk.build(matProp)) g.add(m);
     for (const m of fac.meshes(matFacade)) g.add(m);
     const ring = horizonRing(H.half + 40, baseH, '#a98a68', seed, 140);
     ring.material = matProp;
@@ -351,6 +355,6 @@ export function buildHighway(): GameMapData {
     return { group: g, update };
   };
 
-  return { id: 'highway', half: H.half, bounds: H.bounds, ground, obstacles, spawns, paths: [road, rest], build };
+  return { id: 'highway', half: H.half, bounds: H.bounds, ground, obstacles, breakables: bk, spawns, paths: [road, rest], build };
 }
 

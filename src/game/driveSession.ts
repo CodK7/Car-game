@@ -52,6 +52,11 @@ export class DriveSession {
   steps = 0;
   private hud = document.getElementById('hud') as HTMLElement | null;
   private msgEl = document.getElementById('msg') as HTMLElement | null;
+  private driftEl = document.getElementById('drifthud') as HTMLElement | null;
+  private driftHtml = '';
+  private driftT = 0;
+  /** lobby drift mode: big combo display at the top (game.ts fits the drift kit and pays the banked combos) */
+  driftMode = false;
   private helpEl = document.getElementById('help') as HTMLElement | null;
   private msgT = 0;
   private hudT = 0;
@@ -366,6 +371,15 @@ export class DriveSession {
     this.ctl.say(t('ds.reset'));
   }
 
+  /** drift mode start: rear drive (2H), rear locker in, traction control off */
+  driftStart(): void {
+    const s = this.sim;
+    if (!s.spec.driveline.fwd && (s.spec.driveline.modes ?? ['2H']).includes('2H')) s.mode = '2H';
+    s.rearLock = s.spec.driveline.rearLocker;
+    s.frontLock = false;
+    s.tcOn = false;
+  }
+
   /** paved maps: part-time 4x4s start in 2H with the lockers out (4H and a locked axle scrub on asphalt) */
   roadStart(): void {
     const s = this.sim;
@@ -399,6 +413,7 @@ export class DriveSession {
       this.msgT -= dt;
       if (this.msgT <= 0) this.msgEl.style.opacity = '0';
     }
+    this.driftBig(dt);
     if (s.beached && s.input.throttle > 0.3) this.stuckT += dt;
     else this.stuckT = Math.max(0, this.stuckT - dt * 2);
     if (this.stuckT > 2.5) {
@@ -434,14 +449,29 @@ export class DriveSession {
   /** drift angle + combo score (src/config/drift.json → hud) */
   private driftHud(): string {
     const d = this.drift;
+    if (this.driftMode) return ''; // shown big at the top instead
     if (d.angle > 0) return `\n<b style="color:var(--sand)">${t('hud.drift', d.angle.toFixed(0), d.mult)}</b>  ${Math.round(d.combo)}`;
     return d.last > 0 ? '\n' + t('hud.driftBest', Math.round(d.last), Math.round(d.best)) : '';
   }
 
-  /** drift scoring state, updated every frame */
-  drift = { angle: 0, combo: 0, mult: 1, idle: 0, last: 0, best: 0 };
+  /** drift scoring state, updated every frame. event: 'bank' (combo ended cleanly, `last` = its points) or 'lost'
+   * (hit something mid-combo); read and cleared by the game layer. */
+  drift = { angle: 0, combo: 0, mult: 1, idle: 0, last: 0, best: 0, total: 0, event: '' as '' | 'bank' | 'lost' };
+  private driftImpact = -1;
   private updateDrift(dt: number): void {
     const s = this.sim, H = driftCfg.hud, d = this.drift;
+    // crashing mid-combo loses it
+    const li = s.damage.lastImpact;
+    if (li.time !== this.driftImpact) {
+      this.driftImpact = li.time;
+      if (d.combo > 0 && li.time >= 0 && li.severity > H.loseSeverity) {
+        d.combo = 0;
+        d.mult = 1;
+        d.angle = 0;
+        d.event = 'lost';
+        return;
+      }
+    }
     const vLong = s.vel.dot(s.fwd), vLat = s.vel.dot(s.right);
     const sp = Math.hypot(vLong, vLat);
     const ang = (Math.abs(Math.atan2(vLat, Math.abs(vLong))) * 180) / Math.PI;
@@ -456,10 +486,26 @@ export class DriveSession {
       if (d.combo > 0 && (d.idle += dt) > H.comboTimeout) {
         d.last = d.combo;
         d.best = Math.max(d.best, d.combo);
+        d.total += d.combo;
         d.combo = 0;
         d.mult = 1;
+        d.event = 'bank';
       }
     }
+  }
+
+  /** drift mode: combo points × multiplier and the angle, big and centred; best / session total between combos */
+  private driftBig(dt: number): void {
+    const el = this.driftEl;
+    if (!el) return;
+    if (el.classList.contains('on') !== this.driftMode) el.classList.toggle('on', this.driftMode);
+    if (!this.driftMode || (this.driftT += dt) < 0.05) return;
+    this.driftT = 0;
+    const d = this.drift;
+    const html = d.combo > 0
+      ? `<div class="pts">${Math.round(d.combo)}<span class="mult">×${d.mult}</span></div><div class="sub">${t('drift.angle', d.angle.toFixed(0))}</div>`
+      : `<div class="sub"><b>${t('drift.mode')}</b></div><div class="sub">${t('drift.best', Math.round(d.best), Math.round(d.total))}</div>`;
+    if (html !== this.driftHtml) el.innerHTML = this.driftHtml = html;
   }
 
   private ropeHud(): string {

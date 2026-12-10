@@ -233,6 +233,17 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 10. **Chase camera collision** uses the physics obstacle circles and the ground height. It is cheap: one spatial query and 12 probes per frame. The camera pulls in at once and eases back out (1.5/s), so it does not pump. ASSUMPTION: `camera.json` values are tuned by feel.
 11. **Sketchfab models are downloaded only**, as the user asked, and stay outside git. Several are CC BY-NC (no commercial use). All are fan models of real cars, so logos must be masked before any import.
 
+## U12 — drift mode, voices, lobby, camera, audio lifecycle, breakables (2026-12-10)
+
+1. **Drift kit values** (`drift.json` `kit`): steering lock at least 50°, speed reduction at most 0.18, welded rear diff, TC off, rear anti-roll ×1.5, handbrake at least 6000 Nm. ASSUMPTION: a typical street drift build, not a measured car. Harder (lower-grip) rear tyres were tried and removed: they cut the held drift time on every 4x4 in `tests/drift.test.ts`.
+2. **Drift economy**: 0.04 credits per point; a combo is lost on an impact above severity 0.04. ASSUMPTION, set by feel. Drift points pay only in drift mode, so the mission economy is unchanged.
+3. **Voice parameters** (`muffleHz`, `pipeMs`/`pipeFb`, `lope`, `turboGain` per car in `audio.json`) are chosen to separate the cars by character (quiet luxury V8, open race pipe, lumpy old V8, big single turbo). ASSUMPTION: not measured from real recordings and not judged by ear. The proof is a feature-distance test, not listening.
+4. **Audio lifecycle**: suspend in the background (page hidden, Capacitor pause, phone blur). Rebuild the AudioContext on `devicechange`, on a clock stalled over 1.2 s, or on a closed context. Some Android WebViews stop Web Audio when the output route changes, and a fresh context is the only reliable fix there. Not tested on a real phone (unverified).
+5. **Breakable thresholds**: lamp 4 m/s (14 km/h), traffic light 3.5 m/s closing speed. Masses 180 / 110 kg take their share of momentum (inelastic). ASSUMPTION: set for play; real breakaway posts shear at about 30–40 km/h. The highway median lamps stay solid (behind the median barrier) and the circuit has breakables only in the paddock.
+6. **Breakables are instanced per shape** (4 draws in the city, about 80 k triangles), with no per-chunk culling. That is cheaper in draw calls than splitting them, and small next to the frame (about 1 M triangles).
+7. **Custom paint on baked-skin models**: the texture is multiplied per channel by new paint / baked paint (linear space, capped at 4×). This keeps the shading and detail. It runs only when the player picked a paint, so default looks are unchanged.
+8. **The lobby is hidden, not removed**, after Start, so the back button can show it again without a reload. A map change still reloads.
+
 ## U10 — smoothness, LC200 + GMC, lobby (2026-11-23)
 
 1. Interpolation instead of a variable physics step: physics stays deterministic at 120 Hz, and only the drawn pose is blended. The audio and HUD still read the true state.

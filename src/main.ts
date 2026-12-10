@@ -19,6 +19,7 @@ const goBtn = loading.querySelector('.go') as HTMLButtonElement;
 const statsEl = loading.querySelector('.stats') as HTMLElement;
 const modesEl = loading.querySelector('.modes') as HTMLElement;
 const worldEl = loading.querySelector('.worldopts') as HTMLElement;
+const garageEl = loading.querySelector('.garageopts') as HTMLElement;
 const titleEl = loading.querySelector('.ptitle') as HTMLElement;
 const creditsEl = loading.querySelector('.credits span') as HTMLElement | null;
 
@@ -36,6 +37,7 @@ const imgVar = (name: string): string => {
 const MODE_ICON: Record<string, string> = {
   free: '<path d="M2 20c4-7 8-7 11-3s6 2 9-3"/><circle cx="17" cy="6" r="3"/>',
   missions: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  drift: '<path d="M4 18c3-1 5-4 6-7s4-6 10-6"/><path d="M3 21c4 0 7-2 9-5" stroke-dasharray="2 2.5"/><circle cx="18" cy="5" r="2"/>',
   mp: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M12 20c0-3.5 1.8-6 4-6 3.3 0 6 2.5 6 6"/>',
 };
 const svgIco = (k: string) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff3e2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MODE_ICON[k]}</svg>`;
@@ -70,7 +72,7 @@ function mapsHtml(): string {
   return (activeMap === 'wahiba' ? mapCard() : '') + `<div class="maps">${cards}</div>` + spawns;
 }
 
-type Mode = 'free' | 'missions' | 'mp';
+type Mode = 'free' | 'drift' | 'missions' | 'mp';
 interface LobbyPrefs { mode: Mode; server: string; hour: number | null; damage: boolean; map: MapId; spawn: Record<string, string> }
 const LOBBY_KEY = 'wahiba.lobby';
 const HOURS: [string, number][] = [['dawn', 6.2], ['morning', 9], ['noon', 12.5], ['sunset', 17.6]];
@@ -126,15 +128,27 @@ function renderTexts(): void {
     return `<button class="car${k === chosen ? ' on' : ''}" data-car="${k}"><b>${tf(s, 'name')}</b><span>${t('start.power', s.engineLayout, Math.round(kw * 1.341), s.mass)}</span><span>${driveText(s)}</span></button>`;
   }).join('');
   renderStats();
-  modesEl.innerHTML = (['free', 'missions', 'mp'] as Mode[]).map((m) =>
+  modesEl.innerHTML = (['free', 'drift', 'missions', 'mp'] as Mode[]).map((m) =>
     `<button class="mode${prefs.mode === m ? ' on' : ''}" data-mode="${m}"${imgVar('mode_' + m)}>${svgIco(m)}<b>${t('lobby.mode.' + m)}</b><span>${t('lobby.mode.' + m + '.d')}</span></button>`).join('') +
     (prefs.mode === 'mp' ? `<label class="field">${t('lobby.server')}<input class="server" placeholder="ws://${location.hostname || 'localhost'}:8787" value="${prefs.server.replace(/"/g, '')}"></label>` : '');
   worldEl.innerHTML = mapsHtml() + `<div class="group"><span>${t('lobby.time')}</span>` +
     [['auto', null] as [string, number | null], ...HOURS].map(([k, h]) => `<button data-hour="${h ?? ''}" class="${prefs.hour === h ? 'on' : ''}">${t('lobby.time.' + k)}</button>`).join('') + '</div>' +
     `<div class="group"><span>${t('lobby.damage')}</span><button data-damage="1" class="${prefs.damage ? 'on' : ''}">${t('lobby.on')}</button><button data-damage="0" class="${prefs.damage ? '' : 'on'}">${t('lobby.off')}</button></div>`;
+  renderGarage();
   for (const b of loading.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
   for (const p of loading.querySelectorAll<HTMLElement>('[data-pane]')) p.hidden = p.dataset.pane !== tab;
   if (!loading.classList.contains('err')) msg.textContent = ready ? '' : t('start.loading', stageText(stage || 'manifest'));
+}
+
+/** garage tab: paint (liveries + custom colour) and upgrade parts of the chosen car, same rules as the B menu */
+function renderGarage(): void {
+  const g = app?.game;
+  if (!g || !ready) {
+    garageEl.innerHTML = `<div class="note">${t('start.loading', stageText(stage || 'manifest'))}</div>`;
+    return;
+  }
+  garageEl.innerHTML = `<div class="gcar"><b>${tf(PRESETS[g.drive.kind], 'name')}</b><span>${t('lobby.credits', g.save.credits.toLocaleString())}</span></div>` +
+    `<div class="err">${g.garageErr}</div>` + g.garageHtml('data-g') + `<div class="note">${t('lobby.garage.note')}</div>`;
 }
 
 /** stat bars for the chosen car, scaled against the whole line-up */
@@ -154,6 +168,14 @@ function renderStats(): void {
     return `<span>${t('lobby.stat.' + key)}</span><div class="bar"><i style="width:${((v / max) * 100).toFixed(0)}%"></i></div><span class="v">${fmt(v)}</span>`;
   }).join('');
 }
+
+loading.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.classList.contains('paintc') && app?.game) {
+    app.game.garageAct('livery', el.value);
+    renderTexts();
+  }
+});
 
 loading.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
@@ -206,6 +228,10 @@ loading.addEventListener('click', (e) => {
     prefs.damage = b.dataset.damage === '1';
     savePrefs();
     renderTexts();
+  } else if (b.dataset.g) {
+    const [a, x, y] = b.dataset.g.split(':');
+    app?.game?.garageAct(a, x, y);
+    renderTexts();
   } else if (b.dataset.act === 'settings') settingsUi?.toggle();
   else if (b === goBtn) enter();
 });
@@ -230,14 +256,46 @@ function enter(): void {
     app.game.drive.sim.damage.enabled = prefs.damage;
     app.game.drive.cam.orbitHold = false;
     app.game.locked = false;
+    app.game.setDriftMode(prefs.mode === 'drift');
     if (prefs.mode === 'missions' && !skip) app.game.toggle();
   }
   document.documentElement.classList.add('playing');
   loading.style.opacity = '0';
   loading.style.pointerEvents = 'none';
-  setTimeout(() => loading.remove(), 700);
+  // kept (hidden) so the back-to-lobby button can show it again
+  setTimeout(() => {
+    if (document.documentElement.classList.contains('playing')) loading.style.display = 'none';
+  }, 700);
   canvas.focus();
 }
+
+/** HUD / B-menu button: stop driving and go back to the lobby (car, mode, garage, world), the car orbiting behind it */
+function backToLobby(): void {
+  const g = app?.game;
+  if (!g || !ready || !document.documentElement.classList.contains('playing')) return;
+  if (g.open) g.toggle();
+  if (g.missions.status === 'running') g.missions.stop();
+  g.locked = true;
+  chosen = g.drive.kind;
+  document.documentElement.classList.remove('playing');
+  loading.style.display = '';
+  loading.style.pointerEvents = '';
+  requestAnimationFrame(() => (loading.style.opacity = '1'));
+  renderTexts();
+  startOrbit();
+}
+
+const lobbyBtn = document.createElement('button');
+lobbyBtn.id = 'lobbybtn';
+lobbyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>';
+lobbyBtn.addEventListener('click', backToLobby);
+document.getElementById('ui')?.appendChild(lobbyBtn);
+function labelLobbyBtn(): void {
+  lobbyBtn.title = t('hud.lobby');
+  lobbyBtn.setAttribute('aria-label', t('hud.lobby'));
+}
+labelLobbyBtn();
+onLangChange(labelLobbyBtn);
 
 async function boot(): Promise<void> {
   renderTexts();
@@ -252,6 +310,7 @@ async function boot(): Promise<void> {
     });
     if (app.game) {
       app.game.locked = !skip;
+      app.game.onLobby = backToLobby;
       if (app.game.drive.kind !== chosen && !P.veh) app.game.applyVehicle(chosen);
     }
     app.start();

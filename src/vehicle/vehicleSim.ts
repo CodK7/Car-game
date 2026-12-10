@@ -10,7 +10,15 @@ import type { DeformGrid } from '../sand/deformGrid';
 import { Damage, DAMAGE, Hardness } from './damage';
 
 /** static obstacle for chassis collisions (circle in plan view); `top` = absolute top height if low enough to clear */
-export interface Obstacle { x: number; z: number; r: number; top?: number; hard?: Hardness }
+export interface Obstacle {
+  x: number; z: number; r: number; top?: number; hard?: Hardness;
+  /** breakable (lamp post, traffic light): closing speed (m/s) that knocks it over, and its mass (kg) */
+  breakAt?: number; mass?: number;
+  /** knocked over: no longer collides */
+  broken?: boolean;
+}
+/** an obstacle the car knocked over this step: it falls along (dx, dz); v = closing speed m/s (the view topples it) */
+export interface BreakEvent { o: Obstacle; dx: number; dz: number; v: number }
 export interface ObstacleSource { near(x: number, z: number, r: number, out: Obstacle[]): void }
 
 export interface SimGround {
@@ -230,6 +238,8 @@ export class VehicleSim {
   /** footprint geometry (body frame) for collisions and damage zones */
   geo = { halfW: 1, zFront: -2, zRear: 2, yTop: 1, yBump: 0 };
   private obsBuf: Obstacle[] = [];
+  /** obstacles knocked over since the last drain (DriveSession hands them to the map view) */
+  breaks: BreakEvent[] = [];
   private touching = new Set<string>();
   private touchingNext = new Set<string>();
   private wheelSlam = [false, false, false, false];
@@ -1030,7 +1040,7 @@ export class VehicleSim {
       this.obstacles.near(cx, cz, hl + 10, buf);
       const bottom = this.pos.y - this.spec.cgHeight + this.spec.body.groundClearance;
       for (const o of buf) {
-        if (o.top !== undefined && bottom > o.top) continue;
+        if (o.broken || (o.top !== undefined && bottom > o.top)) continue;
         const dx = o.x - cx, dz = o.z - cz;
         const a = dx * ux + dz * uz, b = dx * rx + dz * rz;
         if (Math.abs(a) > hl + o.r || Math.abs(b) > g.halfW + o.r) continue;
@@ -1049,8 +1059,25 @@ export class VehicleSim {
           na = ea / d; nb = eb / d;
           pa = ca; pw = cb;
         }
+        const nx = na * ux + nb * rx, nz = na * uz + nb * rz;
+        if (o.breakAt !== undefined) {
+          const vn = this.vel.x * nx + this.vel.z * nz; // < 0: closing on the obstacle
+          if (-vn > o.breakAt) {
+            // knocked over: the post takes its share of momentum along the normal (perfectly inelastic) and falls the
+            // way the car is going; a light dent instead of a dead stop
+            o.broken = true;
+            const sp = Math.hypot(this.vel.x, this.vel.z) || 1;
+            this.breaks.push({ o, dx: this.vel.x / sp, dz: this.vel.z / sp, v: -vn });
+            const m = o.mass ?? 150;
+            const dv = (-vn * m) / (this.mass + m);
+            this.vel.x += nx * dv;
+            this.vel.z += nz * dv;
+            this.bodyImpact(new Vector3(pw, g.yBump, c0 - pa), new Vector3(nx, 0, nz), -vn * 0.45, o.hard ?? 'pole');
+            continue;
+          }
+        }
         const key = Math.round(o.x * 2) + ',' + Math.round(o.z * 2);
-        push(key, pa, pw, na * ux + nb * rx, na * uz + nb * rz, pen, o.hard ?? 'solid');
+        push(key, pa, pw, nx, nz, pen, o.hard ?? 'solid');
       }
     }
     const B = this.bounds;

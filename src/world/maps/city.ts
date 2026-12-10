@@ -8,6 +8,7 @@ import { mulberry32 } from '../../core/rng';
 import { objMaterial } from '../../gfx/objMaterial';
 import { Batch, Chunked, CircleHash, FnGround, GameMapData, MapSpawn, Surf, SURF, facadeTexture, grainTexture, horizonRing, rotY } from './mapKit';
 import { lamp, palm, parkedCar, planter, trafficLight } from './mapProps';
+import { Breakables } from './breakables';
 
 const C = cfg.maps.city;
 const G = C.grid;
@@ -122,6 +123,7 @@ export function buildCity(): GameMapData {
   };
   const ground = new FnGround(surf);
   const obstacles = new CircleHash(12);
+  const bk = new Breakables();
 
   // ---- buildings (footprints decided here so physics and tests see them; meshes in build())
   interface Bld { x: number; z: number; w: number; d: number; h: number; col: string; glass: boolean; roof: number }
@@ -239,8 +241,9 @@ export function buildCity(): GameMapData {
     }
   }
   for (const f of furn) {
-    if (f.kind === 'lamp') obstacles.add(f.x, f.z, 0.18, 'pole', KH + f.h);
-    else if (f.kind === 'light') obstacles.add(f.x, f.z, 0.15, 'pole', KH + 4.2);
+    // lamp posts and traffic lights can be knocked over (drawn at the origin facing yaw 0, turned by -dir)
+    if (f.kind === 'lamp') { const h = f.h; bk.add('lamp' + h, (b) => lamp(b, 0, 0, 0, h, 0, false), f.x, KH, f.z, -f.dir, obstacles, 0.18, KH + h, 'lamp'); }
+    else if (f.kind === 'light') bk.add('light', (b) => trafficLight(b, 0, 0, 0, 0), f.x, KH, f.z, -f.dir, obstacles, 0.15, KH + 4.2, 'light');
     else if (f.kind === 'palm') obstacles.add(f.x, f.z, 0.35, 'tree', KH + f.h);
     else if (f.kind === 'planter') obstacles.add(f.x, f.z, 0.8, 'solid', KH + 0.55);
     else if (f.kind === 'car') obstacles.box(f.x, f.z, 0.9, 2.3, f.dir, 'solid', KH + 1.5);
@@ -467,15 +470,14 @@ export function buildCity(): GameMapData {
     const rf = mulberry32(seed + 1);
     for (const f of furn) {
       const b = props.at(f.x, f.z);
-      if (f.kind === 'lamp') lamp(b, f.x, KH, f.z, f.h, f.dir, false);
-      else if (f.kind === 'light') trafficLight(b, f.x, KH, f.z, f.dir);
-      else if (f.kind === 'palm') palm(b, f.x, KH, f.z, f.h, rf);
+      if (f.kind === 'palm') palm(b, f.x, KH, f.z, f.h, rf);
       else if (f.kind === 'planter') planter(b, f.x, KH, f.z, 0);
       else if (f.kind === 'car') parkedCar(b, f.x, KH, f.z, f.dir, rf);
     }
     for (const m of fac.meshes(matFacade)) g.add(m);
     for (const m of glass.meshes(matGlass)) g.add(m);
     for (const m of props.meshes(matProp)) g.add(m);
+    for (const m of bk.build(matProp)) g.add(m);
     // mountains behind the city (sea side stays open: the ring dips below the water there)
     const ring = horizonRing(edge, (x, z) => (z > CN.parapet - 50 ? CN.seaLevel - 320 : 0), '#8b6e55', seed, 260);
     ring.material = matProp;
@@ -483,7 +485,7 @@ export function buildCity(): GameMapData {
     return { group: g, update: () => {} };
   };
 
-  return { id: 'city', half, bounds: C.bounds, ground, obstacles, spawns, paths: [], build };
+  return { id: 'city', half, bounds: C.bounds, ground, obstacles, breakables: bk, spawns, paths: [], build };
 }
 
 // ---------------------------------------------------------------- flat geometry helpers (y-up, x/z plan)

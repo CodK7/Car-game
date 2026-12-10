@@ -89,3 +89,24 @@ describe('vehicle camera', () => {
     expect(c2.camera.position.z - sim.pos.z).toBeLessThan(3.2);
   });
 });
+
+describe('chase camera at speed (U12)', () => {
+  it('stays about as close at 216 km/h as when parked (offset smoothed in the car frame, not world lag)', () => {
+    const sim = car('patrol', 0);
+    const c = new VehicleCamera(new THREE.PerspectiveCamera());
+    const dt = 1 / 60;
+    for (let i = 0; i < 120; i++) c.update(dt, sim, input(), flat);
+    const d0 = Math.hypot(c.camera.position.x - sim.pos.x, c.camera.position.z - sim.pos.z);
+    const fov0 = c.camera.fov;
+    const v = 60;
+    sim.vel.set(0, 0, -v);
+    let dMax = 0;
+    for (let i = 0; i < 180; i++) {
+      sim.pos.z -= v * dt;
+      c.update(dt, sim, input(), flat);
+      dMax = Math.max(dMax, Math.hypot(c.camera.position.x - sim.pos.x, c.camera.position.z - sim.pos.z));
+    }
+    expect(dMax).toBeLessThan(d0 * 1.1);
+    expect(c.camera.fov - fov0).toBeLessThan(8); // a little speed widening, not a fisheye that shrinks the car
+  });
+});

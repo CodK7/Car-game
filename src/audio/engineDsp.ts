@@ -23,6 +23,16 @@ export interface EngineCfg {
   intake: number;
   gain: number;
   tune?: Partial<TuneCfg>;
+  /** muffler: low-pass cutoff (Hz) of the whole exhaust note; 0 / absent = open race pipe. Opens up with load and the
+   * tuned exhaust. A quiet luxury V8 sits low, a straight-through race pipe has none. */
+  muffleHz?: number;
+  /** tailpipe resonance: feedback comb (delay ms, feedback 0..0.7) = the car's own pipe length / box colouring */
+  pipeMs?: number;
+  pipeFb?: number;
+  /** idle cam lope: rpm wobble (rpm) near idle, fading out by ~1400 rpm (big-cam / old V8 hunting idle) */
+  lope?: number;
+  /** scales turbo whine, hiss and blow-off flutter (big single turbo vs small twins) */
+  turboGain?: number;
 }
 /** tuned-exhaust character (applied in proportion to EngineParams.tuned) */
 export interface TuneCfg {
@@ -136,6 +146,14 @@ export class EngineDsp {
   private dcL = { x: 0, y: 0 };
   private dcR = { x: 0, y: 0 };
   private nSamples = 0;
+  private pipeL = new Float32Array(2048);
+  private pipeR = new Float32Array(2048);
+  private pipeI = 0;
+  private pipeN = 0;
+  private mufL = 0;
+  private mufR = 0;
+  private lopePh = 0;
+  private lopeF = 1.6;
 
   constructor(readonly cfg: EngineCfg, readonly turbo: TurboCfg, sampleRate: number, seed = 12345) {
     this.sr = sampleRate;
@@ -156,6 +174,7 @@ export class EngineDsp {
     this.hissHp.hp(5000, 0.7, this.sr);
     this.bangBp.bp(240, 0.8, this.sr);
     this.tune = { ...TUNE_DEFAULT, ...(cfg.tune ?? {}) };
+    this.pipeN = cfg.pipeMs ? Math.max(1, Math.min(2047, Math.round((cfg.pipeMs / 1000) * sampleRate))) : 0;
   }
 
   set(p: EngineParamsIn): void {
@@ -282,6 +301,10 @@ export class EngineDsp {
     this.rpmPrev = this.rpmS;
     const g0 = cfg.gain * 0.5;
     const ncyl = cfg.firingOrder.length;
+    // muffler cut-off for this block: opens with load and with the tuned exhaust (one-pole low-pass)
+    const muf = cfg.muffleHz ? 1 - Math.exp((-2 * Math.PI * Math.min(sr * 0.45, cfg.muffleHz * (1 + 0.7 * tn) * (0.75 + 0.5 * this.loadS))) / sr) : 1;
+    const pfb = Math.min(0.7, Math.max(0, cfg.pipeFb ?? 0)), pN = this.pipeN, pNorm = 1 - pfb * 0.5;
+    const lope = cfg.lope ?? 0, tg = cfg.turboGain ?? 1;
     for (let i = 0; i < n; i++) {
       this.rpmS += (p.rpm - this.rpmS) * k;
       this.loadS += (p.load - this.loadS) * k;
@@ -289,8 +312,18 @@ export class EngineDsp {
       this.boostS += ((p.turbo ? p.boost : 0) - this.boostS) * k;
       this.pitchS += (p.pitch - this.pitchS) * k;
       this.gainS += ((p.active ? p.gain : 0) - this.gainS) * kG;
+      // idle cam lope: the idle hunts a little (slow wobble with a drifting rate), gone by ~1400 rpm
+      let rpmFire = this.rpmS;
+      if (lope > 0 && this.rpmS < 1400) {
+        this.lopePh += this.lopeF / sr;
+        if (this.lopePh > 1) {
+          this.lopePh -= 1;
+          this.lopeF = 1.2 + this.rnd() * 0.9;
+        }
+        rpmFire += lope * Math.min(1, (1400 - this.rpmS) / 600) * Math.sin(2 * Math.PI * this.lopePh);
+      }
       // crank: one engine cycle = 2 revolutions; slots are evenly spaced in crank angle (firing order picks the cylinder)
-      this.slotPos += ((Math.max(0, this.rpmS) * this.pitchS) / 120 / sr) * ncyl;
+      this.slotPos += ((Math.max(0, rpmFire) * this.pitchS) / 120 / sr) * ncyl;
       while (this.slotPos >= 1) {
         this.slotPos -= 1;
         this.fire(this.next, this.nSamples + i);
@@ -331,14 +364,14 @@ export class EngineDsp {
         const fw = (t.whineHzMin + (t.whineHzMax - t.whineHzMin) * this.boostS) * this.pitchS;
         this.whinePh += fw / sr;
         if (this.whinePh > 1) this.whinePh -= 1;
-        c += Math.sin(2 * Math.PI * this.whinePh) * t.whineGain * this.boostS * this.boostS * lay.turbo;
-        c += this.hissHp.run(this.rnd() * 2 - 1) * t.hissGain * this.boostS * this.thrS * lay.turbo;
+        c += Math.sin(2 * Math.PI * this.whinePh) * t.whineGain * tg * this.boostS * this.boostS * lay.turbo;
+        c += this.hissHp.run(this.rnd() * 2 - 1) * t.hissGain * tg * this.boostS * this.thrS * lay.turbo;
         if (this.flutterT > 0) {
           this.flutterPh += t.flutterHz / sr;
           if (this.flutterPh > 1) this.flutterPh -= 1;
           const env = this.flutterT / t.flutterTime;
           const m = Math.pow(Math.abs(Math.sin(Math.PI * this.flutterPh)), 3);
-          c += this.flutBp.run(this.rnd() * 2 - 1) * t.flutterGain * p.flutter * env * m * 3 * lay.turbo;
+          c += this.flutBp.run(this.rnd() * 2 - 1) * t.flutterGain * tg * p.flutter * env * m * 3 * lay.turbo;
           this.flutterT -= 1 / sr;
         }
       }
@@ -367,6 +400,21 @@ export class EngineDsp {
       }
       let oL = (l + c) * g0 * this.gainS;
       let oR = (r + c) * g0 * this.gainS;
+      // the car's own tailpipe (comb resonance) and muffler (low-pass)
+      if (pN > 0) {
+        const j = (this.pipeI - pN + 2048) & 2047;
+        oL = (oL + pfb * this.pipeL[j]) * pNorm;
+        oR = (oR + pfb * this.pipeR[j]) * pNorm;
+        this.pipeL[this.pipeI] = oL;
+        this.pipeR[this.pipeI] = oR;
+        this.pipeI = (this.pipeI + 1) & 2047;
+      }
+      if (muf < 1) {
+        this.mufL += (oL - this.mufL) * muf;
+        this.mufR += (oR - this.mufR) * muf;
+        oL = this.mufL;
+        oR = this.mufR;
+      }
       // DC blocker (the pulses are one-sided) + soft clip
       const yl = oL - this.dcL.x + 0.995 * this.dcL.y; this.dcL.x = oL; this.dcL.y = yl; oL = yl;
       const yr = oR - this.dcR.x + 0.995 * this.dcR.y; this.dcR.x = oR; this.dcR.y = yr; oR = yr;

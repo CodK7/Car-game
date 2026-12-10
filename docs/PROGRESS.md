@@ -25,6 +25,28 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U9 — fence + map edge, lobby, suspension/damage, dust, RAGE 9, new village, LC76 pickup | DONE (RAGE 9 not usable on this GPU) | 113 tests, smoke 7/7, each feature checked in the Browser pane |
 | U10 — stutter fix, LC200 + GMC Typhoon (local), new lobby, AI image prompts | DONE | Low frame 22 → 10 ms (`__app.measure`), tests + build + smoke green, lobby checked in the Browser pane |
 | U11 — 3 hand-made maps, studied spawns, BMW M4 GT3 (local), race physics, per-car engine voices, cameras, Sketchfab downloads | DONE (sound not judged by ear; maps not FPS-measured on the UHD 630) | 137 tests, smoke 11/11 (4 map runs), maps + lobby + camera checked in the Browser pane |
+| U12 — drift mode, distinct voices, back-to-lobby, close camera at speed, audio lifecycle, breakable lights, lobby garage | DONE (headphones / background audio not tested on a real phone; voices not judged by ear) | 145 tests, build + smoke green, each feature checked in the Browser pane |
+
+## U12 — 7 fixes from the user's list (DONE, 2026-12-10)
+
+1. **Drift mode** (lobby → Mode → Drift). It fits the `drift.json` `kit` on top of the garage build: 50° lock with little speed reduction, a welded rear diff, no TC, a 1.5× rear anti-roll bar and a 6000 Nm hydraulic handbrake. 4x4s that lack a 2H mode get one. The car starts in 2H with the rear locked and TC off.
+   - A big combo display sits at the top (`#drifthud`). When a combo ends cleanly it banks as credits (0.04 per point). A crash (severity > 0.04) loses the combo.
+   - The best score per map is saved in `save.best['drift:<map>']`.
+   - Test (`tests/drift.test.ts`): with the kit, every car holds a 3.5–4.8 s handbrake drift on asphalt without spinning. Stock, three cars cannot drift at all (lc100, lc200, gmc).
+2. **Each car sounds like itself.** The DSP gained 4 per-voice parameters: muffler low-pass (`muffleHz`), tailpipe comb resonance (`pipeMs`/`pipeFb`), idle cam lope (`lope`) and turbo level (`turboGain`).
+   - The 7 voices are spread wider: the LC200 is quiet and muffled, the GT3 has an open pipe, the LC100 has a lumpy V8 idle and the GMC a big turbo whine.
+   - `tests/voices.test.ts` renders every car through the real DSP and compares 7 acoustic features. The closest pair (LC76 vs GMC) still differs by 22 % (the threshold is 12 %).
+3. **Back to the lobby**: a house button next to the gear (top left) and a "Lobby" button in the B menu. The lobby is now kept hidden instead of removed. Going back locks the car, stops a running mission and restarts the showroom orbit, so you can switch car, mode, garage or world.
+4. **Camera too far at speed.** Cause: the chase camera lagged in world space (≈ v / posRate metres, 6.5 m at 140 km/h), and the FOV opened by +14°. Fix: the offset from the car is smoothed instead of the world position, and the FOV gain is now 6° at 180 km/h. Test: at 216 km/h the distance stays within 10 % of the parked distance.
+5. **Audio in the background and with headphones** (`audioSystem.ts`):
+   - The context suspends on `visibilitychange`, `pagehide`, Capacitor `pause` and phone `blur`, and resumes on return.
+   - On `devicechange` (headphones, Bluetooth), a stalled audio clock or a closed context, the whole graph is rebuilt on a fresh AudioContext. Any tap also resumes a stuck context.
+   - Checked in the Browser pane: background suspend/resume, 4 rebuilds (3 direct plus 1 from `devicechange`) with no console errors. Not tested on a real phone with headphones (unverified).
+6. **Street lights break.** City lamps and traffic lights, the circuit paddock lamps and the highway rest-area lamps are `Breakables`. A car closing faster than `breakAt` (lamp 4 m/s, light 3.5 m/s) knocks the piece over, loses a share of momentum (mass 180 / 110 kg) and keeps going.
+   - The piece topples like a rod under gravity, bounces once and lies on the road. It stands back up on a new spawn.
+   - Tests: at 54 km/h the lamp breaks and the car keeps more than 9 m/s; at 7 km/h the post stops it. Seen in the Browser pane: broken at 45 km/h, the car went on at 41 km/h. The city has 1590 pieces in 4 instanced draws (80 k triangles).
+7. **Lobby garage tab**: paint (liveries plus a custom colour picker) and upgrade parts. It shares the logic with the B menu (`Game.garageAct` / `garageHtml`).
+   - The custom paint also recolours the local models' baked skins: the texture is scaled from the baked paint colour to the chosen one (`repaintTint`). Seen: the Patrol model turned blue.
 
 ## U11 — maps, spawns, GT3, physics, sound, cameras (DONE, 2026-12-09)
 

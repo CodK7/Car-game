@@ -100,7 +100,29 @@
       #loading .tabs button { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-weight: 700; border-radius: 12px; background: var(--glass); }
       #loading .tabs button.on { background: linear-gradient(135deg, var(--ember2), var(--ember)); }
       /* the lobby has its own settings button: hide the floating in-game gear until the drive starts */
-      html:not(.playing) #gear { display: none; }
+      html:not(.playing) #gear, html:not(.playing) #lobbybtn, html:not(.playing) #drifthud { display: none; }
+      #lobbybtn { position: fixed; left: calc(56px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); z-index: 60; width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; padding: 0; display: grid; place-items: center; touch-action: manipulation; }
+      #lobbybtn:hover { background: rgba(80, 58, 36, 0.95); }
+      #lobbybtn svg { width: 22px; height: 22px; }
+      #drifthud { position: absolute; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); text-align: center; pointer-events: none; font: 600 14px/1.25 "Segoe UI", Tahoma, system-ui, sans-serif; color: #fff; text-shadow: 0 2px 6px #000b; display: none; white-space: nowrap; }
+      #drifthud.on { display: block; }
+      #drifthud .pts { font-size: 46px; font-weight: 800; line-height: 1; color: var(--sand); font-variant-numeric: tabular-nums; }
+      #drifthud .mult { font-size: 24px; color: #ffd27a; margin-inline-start: 6px; }
+      #drifthud .sub { opacity: 0.9; }
+      #loading .garageopts { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; background: rgba(14, 10, 16, 0.62); border: 1px solid var(--edge); border-radius: 14px; padding: 10px 12px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+      #loading .garageopts .gcar { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      #loading .garageopts .gcar b { font-size: 15px; color: #fff3e2; }
+      #loading .garageopts .row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+      #loading .garageopts .lbl { flex: 0 0 100%; font-size: 11.5px; font-weight: 700; color: var(--ember2); margin-top: 4px; }
+      #loading .garageopts button { padding: 5px 9px; font-size: 12px; border-radius: 8px; background: rgba(40, 27, 18, 0.85); }
+      #loading .garageopts button.on { background: linear-gradient(135deg, var(--ember2), var(--ember)); }
+      #loading .garageopts button.locked { opacity: 0.7; }
+      #loading .garageopts .err { color: #ff8a70; min-height: 1.2em; }
+      #loading .garageopts .note { color: var(--dim); font-size: 11.5px; }
+      #loading .paintc { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--edge); background: var(--glass); cursor: pointer; }
+      #loading .paintc.on { border-color: var(--ember2); }
+      #loading input.paintc, #panel input.paintc { width: 30px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; }
+      #loading .mode[data-mode="drift"] { --img: linear-gradient(135deg, #8a2a1a, #1f1420); }
       #loading .tabs button svg { width: 18px; height: 18px; }
       #loading .tabs .opt { margin-inline-start: 4px; }
       #loading .msg { color: var(--dim); font-size: 13px; min-height: 1.4em; font-variant-numeric: tabular-nums; margin-inline-start: 8px; }
@@ -197,6 +219,7 @@
       <div id="stats"></div>
       <div id="hud" style="display:none"></div>
       <div id="msg"></div>
+      <div id="drifthud"></div>
       <div id="help"></div>
       <div id="credits"></div>
       <div id="fps"></div>
@@ -220,12 +243,14 @@
           <section data-pane="car"><div class="cars"></div></section>
           <section data-pane="mode" hidden><div class="modes"></div></section>
           <section data-pane="world" hidden><div class="worldopts"></div></section>
+          <section data-pane="garage" hidden><div class="garageopts"></div></section>
         </div>
         <div class="stats"></div>
         <nav class="tabs">
           <button data-tab="car" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l2-5.5A2 2 0 0 1 6.9 8h10.2a2 2 0 0 1 1.9 1.5L21 15v3h-2.5M3 15v3h2.5M3 15h18M8.5 18h7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span data-i="lobby.tab.car">Car</span></button>
           <button data-tab="mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span data-i="lobby.tab.mode">Mode</span></button>
           <button data-tab="world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="7" r="3"/><path d="M2 19c4-6 7-6 10-3s6 2 10-2"/></svg><span data-i="lobby.tab.world">World</span></button>
+          <button data-tab="garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.4-.4-2.4z"/></svg><span data-i="lobby.tab.garage">Garage</span></button>
           <div class="msg">loading…</div>
           <div class="keys" data-i="start.keys"></div>
         </nav>

@@ -3,6 +3,10 @@
 // suspension bottoming (buffers synthesised at start), sparse open-air reverb (generated impulse response), and
 // spatialised remote vehicles (HRTF panner + distance high-frequency damping + Doppler applied to the engine pitch,
 // nearest-N voice limit). Starts only after a user gesture (autoplay policy).
+// Lifecycle: the context is suspended while the page/app is hidden (backgrounded on a phone) and resumed when it comes
+// back. When the output device changes (headphones plugged in, Bluetooth connected) some Android Chrome/WebView builds
+// stop rendering Web Audio: on `devicechange`, or when the audio clock stalls, the whole graph is rebuilt on a fresh
+// AudioContext. A suspended context is also resumed on the next tap/key.
 import type * as THREE from 'three';
 import cfg from '../config/audio.json';
 import type { VehicleSim } from '../vehicle/vehicleSim';
@@ -151,6 +155,15 @@ export class AudioSystem {
   private driveBy: { t: number } | null = null;
   private listenerPos = { x: 0, y: 0, z: 0 };
   private listenerVel = { x: 0, y: 0, z: 0 };
+  /** suspended by us because the page went to the background (resume when it is visible again) */
+  private bgPaused = false;
+  private lifecycle = false;
+  private rebuilding = false;
+  private lastClock = -1;
+  private stallT = 0;
+  private idleT = 0;
+  /** contexts rebuilt after an output-device change or a stalled clock (debug overlay / tests) */
+  rebuilds = 0;
 
   constructor() {
     tun('Audio', this, 'volume', 0, 1, 0.01);
@@ -179,11 +192,113 @@ export class AudioSystem {
     }
     this.started = true;
     const ctx = new AudioContext({ latencyHint: 'interactive' });
-    this.ctx = ctx;
+    // publish the context only once its worklet module is loaded: update() must not build engine nodes before that
     await ctx.audioWorklet.addModule(workletUrl);
+    this.ctx = ctx;
     this.buildGraph(ctx, ctx.destination);
     (window as any).__audio = this;
     void this.loadSamples(ctx);
+    // iOS 'interrupted' / an unexpected suspend while we are in front: try to resume (a tap also resumes)
+    ctx.onstatechange = () => {
+      if (ctx === this.ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !this.bgPaused && !this.hidden()) setTimeout(() => void ctx.resume().catch(() => {}), 250);
+    };
+    if (this.hidden()) this.background(true);
+    this.bindLifecycle();
+  }
+
+  private hidden(): boolean {
+    return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  }
+
+  /** page/app to the background: suspend; back in front: resume */
+  private background(on: boolean): void {
+    const ctx = this.ctx;
+    if (on) {
+      this.bgPaused = true;
+      if (ctx && ctx.state === 'running') void ctx.suspend().catch(() => {});
+    } else if (this.bgPaused) {
+      this.bgPaused = false;
+      this.stallT = 0;
+      this.lastClock = -1;
+      if (ctx && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+    }
+  }
+
+  private bindLifecycle(): void {
+    if (this.lifecycle || typeof window === 'undefined') return;
+    this.lifecycle = true;
+    document.addEventListener('visibilitychange', () => this.background(this.hidden()));
+    window.addEventListener('pagehide', () => this.background(true));
+    window.addEventListener('pageshow', () => !this.hidden() && this.background(false));
+    // Capacitor / Cordova app shells fire pause/resume on the document when the app goes to the background
+    document.addEventListener('pause', () => this.background(true));
+    document.addEventListener('resume', () => this.background(false));
+    // phones: losing focus (app switcher, notification shade) also mutes; desktop keeps playing in a side window
+    if (window.matchMedia?.('(pointer: coarse)').matches) {
+      window.addEventListener('blur', () => this.background(true));
+      window.addEventListener('focus', () => !this.hidden() && this.background(false));
+    }
+    // headphones / Bluetooth / USB audio: output route changed -> fresh context (debounced)
+    let t: ReturnType<typeof setTimeout> | null = null;
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+      if (t) clearTimeout(t);
+      t = setTimeout(() => void this.rebuild('devicechange'), 400);
+    });
+    // any tap / key: resume a context the browser suspended on its own
+    const kick = () => {
+      const c = this.ctx;
+      if (!c || this.bgPaused || this.rebuilding || this.hidden()) return;
+      if (c.state === 'closed') void this.rebuild('closed');
+      else if (c.state !== 'running') void c.resume().catch(() => void this.rebuild('resume failed'));
+    };
+    window.addEventListener('pointerdown', kick, { passive: true });
+    window.addEventListener('keydown', kick);
+  }
+
+  /** throw the whole graph away and build it again on a new AudioContext (output device changed / clock stalled) */
+  async rebuild(why = ''): Promise<void> {
+    if (this.rebuilding || !this.started || this.bgPaused) return;
+    this.rebuilding = true;
+    const old = this.ctx;
+    for (const r of this.remotes.values()) this.releaseVoice(r);
+    this.engine = null;
+    this.vehKey = '';
+    this.engineSample = null;
+    this.shots = [];
+    this.prevS = [];
+    this.ctx = null;
+    this.started = false;
+    try {
+      if (old) {
+        old.onstatechange = null;
+        await old.close().catch(() => {});
+      }
+      await this.start();
+      this.rebuilds++;
+      console.info('INFO audio context rebuilt (' + why + ')');
+    } catch (e) {
+      console.warn('audio rebuild failed', e);
+    } finally {
+      this.rebuilding = false;
+      this.stallT = 0;
+      this.lastClock = -1;
+    }
+  }
+
+  /** stalled clock (route change killed the output) or a context stuck suspended while we are in front */
+  private watchdog(dt: number): void {
+    const ctx = this.ctx;
+    if (!ctx || this.rebuilding || this.bgPaused || this.hidden()) return;
+    if (ctx.state === 'running') {
+      this.idleT = 0;
+      if (ctx.currentTime === this.lastClock) this.stallT += dt;
+      else this.stallT = 0;
+      this.lastClock = ctx.currentTime;
+      if (this.stallT > 1.2) void this.rebuild('clock stalled');
+    } else if (ctx.state === 'suspended' && (this.idleT += dt) > 2) {
+      this.idleT = 0;
+      void ctx.resume().catch(() => {});
+    }
   }
 
   /** Optional drop-in samples (config 'samples': CC0 or your own files). Missing/failed files keep the synthesised layer. */
@@ -333,6 +448,7 @@ export class AudioSystem {
 
   /** Per-frame update from the player vehicle and the camera (listener). */
   update(dt: number, sim: VehicleSim | null, vehName: string, cam: THREE.Camera, camMode: string): void {
+    this.watchdog(dt);
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || !this.master) return;
     const t0 = performance.now();

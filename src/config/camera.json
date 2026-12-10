@@ -1,8 +1,8 @@
 {
   "_doc": "Vehicle cameras (src/vehicle/cameras.ts). Rates are 1/s for frame-rate independent exponential smoothing. Chase distance/height are for the reference car (Patrol-size SUV, refLength x refHeight m) and scale with each car's body size.",
   "fovBase": 62,
-  "fovSpeedGain": 14,
-  "fovSpeedRef": 39,
+  "fovSpeedGain": 6,
+  "fovSpeedRef": 50,
   "attachedPitch": -0.04,
   "cockpitLookMax": 2.4,
   "chase": {

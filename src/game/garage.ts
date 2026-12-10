@@ -35,6 +35,10 @@ export function applyEffect(spec: Record<string, unknown>, e: Effect): void {
       case 'add': o[k] = (o[k] as number) + v; break;
       case 'set': o[k] = structuredClone(e.value); break;
       case 'setIfNull': if (o[k] == null) o[k] = structuredClone(e.value); break;
+      case 'max': o[k] = Math.max(o[k] as number, v); break;
+      case 'min': o[k] = Math.min(o[k] as number, v); break;
+      // add a value to a list if missing (a missing list means "everything" and stays missing)
+      case 'include': if (Array.isArray(o[k]) && !(o[k] as unknown[]).includes(e.value)) o[k] = [e.value, ...(o[k] as unknown[])]; break;
       case 'mulCurve': {
         // turbo-style gains build with rpm: full gain from 2000 rpm, a third of it at idle
         const curve = o[k] as number[][];
@@ -55,6 +59,12 @@ export function buildSpec(vehicle: string, build: Build = {}): VehicleSpec {
     for (const e of opt?.effects ?? []) applyEffect(spec, e);
   }
   return spec as unknown as VehicleSpec;
+}
+
+/** fit a kit (list of effects, e.g. drift.json kit) on a spec in place */
+export function fitKit(spec: VehicleSpec, effects: Effect[]): VehicleSpec {
+  for (const e of effects) applyEffect(spec as unknown as Record<string, unknown>, e);
+  return spec;
 }
 
 export function buildCost(build: Build): number {

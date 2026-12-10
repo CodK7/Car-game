@@ -1,6 +1,15 @@
 {
   "_doc": "Hand-made procedural maps next to the real Wahiba desert (src/world/maps). Units: metres, degrees, x = east, z = south, heading 0 = north (-z), 90 = east. Surfaces: grip multiplies the tyre's peak friction (SimGround.gripAt), loose feeds the sand sink model (0 = hard, 1 = loose sand). ASSUMPTION: grip factors are typical published ratios (dry asphalt 1, painted kerb ~0.9, dry grass ~0.5-0.6, gravel trap = loose material that the tyres sink into).",
   "order": ["wahiba", "circuit", "highway", "city"],
+  "breakable": {
+    "_doc": "Knock-down street furniture (src/world/maps/breakables.ts): a car closing faster than breakAt (m/s) knocks the piece over; it takes its share of momentum (mass, kg) and topples about its base (rod under gravity, rests at restAngle rad). ASSUMPTION: thresholds are set for play (real breakaway posts are designed to shear at roughly 30-40 km/h), masses are typical for steel columns.",
+    "gravity": 9.81,
+    "restAngle": 1.5,
+    "types": {
+      "lamp": { "breakAt": 4.0, "mass": 180 },
+      "light": { "breakAt": 3.5, "mass": 110 }
+    }
+  },
   "surfaces": {
     "asphalt": { "grip": 1.0, "loose": 0, "color": "#3a3b3e" },
     "shoulder": { "grip": 0.97, "loose": 0, "color": "#4a4a4b" },

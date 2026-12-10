@@ -5,6 +5,9 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { getSpec, VehicleSim, VehicleSpec } from '../src/vehicle/vehicleSim';
 import { PlaneGround } from '../src/world/terrainData';
 import { DriveController } from '../src/game/driveController';
+import { fitKit, Effect } from '../src/game/garage';
+import driftCfg from '../src/config/drift.json';
+import vehCfg from '../src/config/vehicles.json';
 
 const DT = 1 / 120;
 const metrics: Record<string, Record<string, number | boolean>> = {};
@@ -120,5 +123,45 @@ describe('drift setup (Patrol VTC, hajwala)', () => {
     expect(drift.finite).toBe(true);
     expect(drift.spun).toBe(false);
     expect(drift.driftTime).toBeGreaterThan(1);
+  });
+});
+
+describe('drift mode kit (U12, drift.json kit)', () => {
+  const cars = Object.keys(vehCfg).filter((k) => !k.startsWith('_'));
+  const kit = (k: string) => fitKit(structuredClone(getSpec(k)), driftCfg.kit.effects as Effect[]);
+
+  it('fits on every car: more lock, rear locker, no traction control, a rear-drive mode', () => {
+    for (const k of cars) {
+      const s = kit(k), stock = getSpec(k);
+      expect(s.steer.maxDeg, k).toBeGreaterThanOrEqual(Math.max(50, stock.steer.maxDeg));
+      expect(s.steer.speedReduce, k).toBeLessThanOrEqual(0.18);
+      expect(s.driveline.rearLocker, k).toBe(true);
+      expect(s.driveline.tc ?? null, k).toBeNull();
+      expect(s.driveline.modes ?? ['2H'], k).toContain('2H');
+      expect(s.brakes.handbrake, k).toBeGreaterThanOrEqual(6000);
+      expect(s.susp.rear.antiRoll, k).toBeCloseTo(stock.susp.rear.antiRoll * 1.5, 3);
+      expect(getSpec(k).steer.maxDeg, 'stock spec untouched').toBe(stock.steer.maxDeg);
+    }
+  });
+
+  it('on asphalt the kit makes every car hold a drift without spinning, and helps the line-up on average (2H, assist on)', () => {
+    const rows: Record<string, unknown> = {};
+    let sumStock = 0, sumKit = 0;
+    for (const k of cars) {
+      const stockSpec = structuredClone(getSpec(k));
+      const stock = handbrakeDrift(stockSpec, 0, true, (stockSpec.driveline.modes ?? ['2H']).includes('2H') ? '2H' : '4H');
+      const d = handbrakeDrift(kit(k), 0, true);
+      rows[k] = { stock: stock.driftTime, kit: d.driftTime, kitAngle: d.maxAngle, spun: d.spun };
+      expect(d.finite, k).toBe(true);
+      expect(d.spun, k).toBe(false);
+      expect(d.driftTime, k).toBeGreaterThan(1.5);
+      // the Patrol already ships with a drift setup: the kit may cost it a little, never much
+      expect(d.driftTime, k).toBeGreaterThan(stock.driftTime * 0.85);
+      sumStock += stock.driftTime;
+      sumKit += d.driftTime;
+    }
+    expect(sumKit).toBeGreaterThan(sumStock * 1.3);
+    console.log('DRIFT KIT', JSON.stringify(rows));
+    metrics['drift mode kit per car'] = rows as Record<string, never>;
   });
 });

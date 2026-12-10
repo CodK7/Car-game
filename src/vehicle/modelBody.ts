@@ -59,10 +59,20 @@ export function modelPlacement(spec: VehicleSpec, def: ModelDef, hubZ: [number, 
   return { pos: new THREE.Vector3(0, yRest + (def.yOffset ?? 0), (zF + zR) / 2 - mid * scaleZ), scaleZ, pitch: ((def.pitchDeg ?? 0) * Math.PI) / 180 };
 }
 
-function materialFor(x: Extras, paintHex: string, map: THREE.Texture | null): THREE.ShaderMaterial {
-  // a baked skin texture already holds the config's paint colours, so it is used as-is (white tint)
+/** per-channel scale that turns a baked paint colour into the chosen one (linear space, capped so a dark skin does not blow out) */
+export function repaintTint(baked: string, paint: string): THREE.Color {
+  const a = new THREE.Color(paint), b = new THREE.Color(baked);
+  const f = (p: number, q: number) => Math.min(4, p / Math.max(0.03, q));
+  return new THREE.Color(f(a.r, b.r), f(a.g, b.g), f(a.b, b.b));
+}
+
+function materialFor(x: Extras, paintHex: string, map: THREE.Texture | null, repaint = false): THREE.ShaderMaterial {
+  // a baked skin texture already holds the config's paint colours, so it is used as-is (white tint) - unless the player
+  // picked a paint in the garage: then the paint parts of the skin are scaled from the baked colour to the new one,
+  // which keeps the texture's shading and detail
   const base = x.kind === 'paint' ? paintHex : x.color;
-  const color = map && !x.tint ? '#ffffff' : base;
+  let color: THREE.ColorRepresentation = map && !x.tint ? '#ffffff' : base;
+  if (map && !x.tint && repaint && x.kind === 'paint' && x.color && paintHex.toLowerCase() !== x.color.toLowerCase()) color = repaintTint(x.color, paintHex);
   const transparent = x.opacity < 0.999;
   const m = objMaterial({
     color,
@@ -82,7 +92,7 @@ function materialFor(x: Extras, paintHex: string, map: THREE.Texture | null): TH
  * Load the model into `target` (a group already in the scene). On success the procedural children are hidden and
  * `onReady` gets the cockpit eye (body frame) if the def has one. Missing file or a load error keeps the procedural body.
  */
-export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDef, paintHex: string, onReady?: (eye: THREE.Vector3 | null, bonnet: THREE.Vector3 | null) => void): void {
+export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDef, paintHex: string, onReady?: (eye: THREE.Vector3 | null, bonnet: THREE.Vector3 | null) => void, repaint = false): void {
   if (typeof window === 'undefined') return;
   // the shareable zip (`npm run share`, Vite mode "share") never ships public/local, so do not even probe for it
   if (import.meta.env.MODE === 'share') return;
@@ -111,7 +121,7 @@ export function attachModel(target: THREE.Group, spec: VehicleSpec, def: ModelDe
         const map = src.map && mesh.geometry.getAttribute('uv') ? src.map : null;
         const key = JSON.stringify(x) + (map ? map.uuid : '');
         let m = cache.get(key);
-        if (!m) cache.set(key, (m = materialFor(x, paintHex, map)));
+        if (!m) cache.set(key, (m = materialFor(x, paintHex, map, repaint)));
         if (map) map.anisotropy = 4;
         src.dispose();
         mesh.material = m;

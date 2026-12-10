@@ -317,6 +317,13 @@ export class App {
     if (this.bench) this.runBench(dt);
     else if (this.drive && !this.flyMode) this.drive.update(dt, this.input, this.renderer);
     else this.fly.update(dt, this.input, (x, z) => this.ground.heightAt(x, z));
+    if (this.drive) {
+      // lamp posts / traffic lights the car knocked over this frame topple on the hand-made maps
+      const br = this.drive.sim.breaks;
+      if (this.map) for (const e of br) this.map.breakables.knock(e);
+      br.length = 0;
+      this.map?.breakables.update(dt);
+    }
     this.net?.update(dt);
     this.audio.update(dt, this.drive && !this.flyMode ? this.drive.sim : null, this.vehName, this.camera, this.drive && !this.flyMode ? this.drive.cam.mode : 'fly');
 
@@ -368,6 +375,7 @@ audio ${this.audio.ctx ? this.audio.ctx.state : 'waiting for a click/key'}  upda
   teleport(id: string): void {
     const d = this.drive;
     if (!d) return;
+    this.map?.breakables.reset();
     const sp = pickSpawn(this.spawns, id);
     this.spawnId = sp.id;
     if (this.game && this.game.missions.status === 'running') this.game.missions.stop();
