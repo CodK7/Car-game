@@ -293,3 +293,6 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 10. Convoy mission done as timed checkpoints instead of AI convoy cars (W6.6).
 11. Part prices, rope ratings and part effects are estimates (W6.2, W6.5), marked ASSUMPTION.
 12. The R reset is disabled while beached (debug excepted), so recovery is required, as the W6 brief says.
+
+### U14b — counterMix (drift assist)
+- Player + assist counter-steer are no longer summed when they agree: `steer = sum + (sign·max(|player|,|assist|) − sum)·counterMix`, counterMix = 1. Chosen from the keyboard-player test (hold +14%, fewer pendulum snaps on light RWD cars). Opposite-sign inputs (player steering into the slide) still add, with master's `unwind` fade past the max angle.

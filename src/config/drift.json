@@ -1,5 +1,5 @@
 {
-  "_doc": "Drift / hajwala layer (src/game/driveController.ts, src/game/driveSession.ts). assist = automatic counter-steer toward the direction of travel while the body slides: (slip - deadband + rateGain[s] * slip rate) / steering lock, faded by fadeWithInput * |player steer|; past maxAngleDeg the throttle is cut linearly over throttleFadeDeg down to minThrottle and the player's steer into the slide fades out at unwind x the same ramp (U13: strong rear-drive road cars over-rotated with the kit) (settings: Drift assist). hud = drift angle + combo score. Angles in degrees, speeds in m/s.",
+  "_doc": "Drift / hajwala layer (src/game/driveController.ts, src/game/driveSession.ts). assist = automatic counter-steer toward the direction of travel while the body slides: (slip - deadband + rateGain[s] * slip rate) / steering lock, faded by fadeWithInput * |player steer|; past maxAngleDeg the throttle is cut linearly over throttleFadeDeg down to minThrottle and the player's steer into the slide fades out at unwind x the same ramp (U13: strong rear-drive road cars over-rotated with the kit); counterMix (0..1) = when the player counter-steers too, blend from player + assist toward the larger of the two (1 = no stacking into full lock; U14 keyboard-player test) (settings: Drift assist). hud = drift angle + combo score. Angles in degrees, speeds in m/s.",
   "assist": {
     "gain": 1,
     "deadbandDeg": 2,
@@ -9,7 +9,8 @@
     "maxAngleDeg": 35,
     "throttleFadeDeg": 15,
     "minThrottle": 0.25,
-    "unwind": 1
+    "unwind": 1,
+    "counterMix": 1
   },
   "hud": {
     "minAngleDeg": 12,

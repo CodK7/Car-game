@@ -540,3 +540,12 @@ Per-frame cost while driving (debug overlay): physics 0.1–0.5 ms, deformation 
 - Full throttle in 2H on a 20° *compacted* slope breaks traction and rolls back (open diff, tyre falloff past peak) — plausible but harsh; revisit with W3 tyre tuning.
 - Placeholder box body only; real procedural bodies come in W3. → fixed in W3.
 - Braked creep on slopes → fixed in W3 (static-friction anchor).
+
+### U14b — drift tuned with a keyboard "player" (user: "جربها بيديك وعدل")
+- New `tests/driftFeel.test.ts`: a scripted player pressing only W / A / D / Space with a 120 ms reaction, run through the real `Input.controls` keyboard ramp, `DriveController` assist and `VehicleSim` (60 fps frames, 120 Hz physics). Scenarios: handbrake entry + hold a 30° drift, side switch, feint (lift) entry, sand.
+- Found: on light rear-drive cars (M4 F82, Supra, Mustang, S14) the player's counter-steer key ADDED to the assist counter-steer, stacked into full lock and snapped the car back past straight (pendulum, angle s.d. 9–10°, hold 4.0 s).
+- Fix: `drift.json assist.counterMix = 1`: when player and assist counter-steer the same way, steer = the larger of the two, not their sum.
+- Result (12 cars, asphalt): total hold 73.7 → 84.3 s, angle s.d. 6.4 → 5.7°, M4 4.05 → 7.47 s, Supra 4.0 → 6.32 s, 0 spins, 12/12 side switches; also better at 200/300 ms reaction. 4x4s unchanged.
+- Tried and rejected: closing-angle yaw damping (killed the 4x4 switch), assist max angle / throttle fade / rate gain tweaks (≤2% change).
+- Not fixed (reported only): 2H + welded rear from rest on loose sand digs in for sports cars and the GMC (0 s drift on sand); feint entry without handbrake works on 5/12 cars.
+- Felt in the browser: NOT (the pane was backgrounded at ~12 fps); evidence is the Node keyboard-player test. 153 tests, build, smoke green.

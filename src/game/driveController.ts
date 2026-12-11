@@ -112,7 +112,13 @@ export class DriveController {
     // over the same ramp, so a held key cannot keep over-rotating a strong rear-drive car
     let player = c.steer;
     if (over > 0 && player * want < 0) player *= Math.max(0, 1 - over * A.unwind);
-    c.steer = Math.max(-1, Math.min(1, player + want * k));
+    // the player counter-steering too (same sign as the assist): blend toward the larger of the two instead of their
+    // sum, so player + assist do not stack into full lock and snap a light car back past straight (pendulum)
+    const add = want * k;
+    const sum = player + add;
+    const same = player * add > 0 ? Math.sign(add) * Math.max(Math.abs(player), Math.abs(add)) : sum;
+    const mix = A.counterMix;
+    c.steer = Math.max(-1, Math.min(1, sum + (same - sum) * mix));
     if (over > 0) c.throttle *= Math.max(A.minThrottle, 1 - over);
   }
 
