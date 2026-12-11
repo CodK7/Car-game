@@ -1,0 +1,79 @@
+{
+  "_doc": "Nissan Patrol Super Safari (Y61) by SDC PERFORMANCE (@Lambo_SC04), CC BY. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.97
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.12,
+  "wheel": "[|]Material\\.006$",
+  "tyre": "[|]Material\\.006$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.16,
+  "ratio": {
+    "paint": 0.22,
+    "interior": 0.1,
+    "black": 0.16,
+    "trim": 0.16,
+    "chrome": 0.14
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "[|]Material\\.006$",
+      "rubber"
+    ],
+    [
+      "[|]Material\\.009$",
+      "rubber",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]carpaint$",
+      "paint"
+    ],
+    [
+      "[|](windowglass|Material\\.008|Tinted)$",
+      "glass",
+      {
+        "tex": false
+      }
+    ],
+    [
+      "[|]Taillights$",
+      "tail"
+    ],
+    [
+      "[|]Indicator$",
+      "amber"
+    ],
+    [
+      "[|]Reverse$",
+      "lens"
+    ],
+    [
+      "[|]ORANGE$",
+      "paint3",
+      {
+        "color": "#e0560f"
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ],
+  "_budget": "ratios scaled x0.4 to keep the GLB near 120k triangles (APK size)"
+}

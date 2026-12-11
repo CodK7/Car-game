@@ -27,6 +27,24 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U11 — 3 hand-made maps, studied spawns, BMW M4 GT3 (local), race physics, per-car engine voices, cameras, Sketchfab downloads | DONE (sound not judged by ear; maps not FPS-measured on the UHD 630) | 137 tests, smoke 11/11 (4 map runs), maps + lobby + camera checked in the Browser pane |
 | U12 — drift mode, distinct voices, back-to-lobby, close camera at speed, audio lifecycle, breakable lights, lobby garage | DONE (headphones / background audio not tested on a real phone; voices not judged by ear) | 145 tests, build + smoke green, each feature checked in the Browser pane |
 
+## U13 — 18 more cars and the Drift Park map (DONE, 2026-12-11)
+
+The user asked to add the 15 Sketchfab cars that were saved earlier (`Sketchfab_Cars/`), plus 3 new cars and a drift-track scene. All of them are local only: the models sit in the git-ignored `public/local`, every preset is `localOnly`, and share builds hide both the cars and the map.
+
+1. **18 imported cars**: Countach LPI 800-4, Audi R8 V10, BMW M4 F82, Challenger Hellcat, Ferrari F40, F-150 Raptor, Mustang GT500, Porsche 930 Turbo, Lexus LX 600, McLaren F1, G 63 AMG, GT-R R35, Patrol Super Safari Y61, Rolls-Royce Ghost, GR Supra, Lexus LC 500 (Wald), Nissan S14 drift build (LS V8) and Porsche 911 GT3 RS.
+   - Importer (`Tools/Models/import_glb.mjs`): `auto` centres a model on its tyres and scales it to the real wheelbase (Sketchfab files come in any unit and offset). `wheelAuto` adds every triangle inside a corner tyre box to the wheel (for merged meshes). `wheelFrom` cuts the wheel template from another corner (the Countach front wheels are modelled steered). `wheelLabel` matches material labels instead of node paths.
+   - `Tools/Models/hubs.mjs` prints the hub data of the GLBs. The four heaviest models were cut to about 120 k triangles (GT3 RS 15.5 → 7.6 MB). The Ghost's magenta placeholder interior textures were replaced by plain leather.
+   - Seen in the Browser pane: every car stands on its wheels, faces forward, and has wheels in the right place.
+2. **Specs** (`vehicles.json`): maker figures for power, torque, mass, dimensions, gearbox, drive and top speed, listed per car in `sources`. Sports cars are cloned from the GT3 chassis model with road tyres; SUVs and the Raptor are cloned from the LC200 (4H/4L, the Raptor has longer travel). Wheelbase, tracks and tyre size follow the model.
+3. **Voices** (`audio.json`): each car has its own voice. V12 (Countach, McLaren, Ghost), V10 (R8), flat-6 (930, GT3 RS) and flat-plane V8 (F40) override the family's cylinders and firing order. `tests/voices.test.ts` still passes with 25 cars (closest pair > 12 %).
+4. **Drift assist unwind** (`drift.json` `assist.unwind`): past the maximum angle the player's steer into the slide fades out over the same ramp as the throttle. Without it, the drift kit over-rotated the strong rear-drive road cars: M4 F82 2.5 s with the kit vs 4.9 s stock. With it, every one of the 25 cars holds a 4.3–4.9 s drift with the kit (`tests/drift.test.ts`).
+5. **Drift Park map** (`maps.json` `drift`, `src/world/maps/driftTrack.ts`): the third-party scene is baked by `Tools/Models/track_glb.mjs` (FBX → GLB, cm → m, textures resized, 3.8 MB) into `public/local/drift_tracks.glb`.
+   - The physics comes from the mesh names: surfaces are rasterised on a 0.5 m grid (asphalt, kerb, paint, dirt infield, grass, concrete pond bench), and the bottom edges of the fences, tree wall, posts and checkpoints become circle-chain walls.
+   - Two spawns: the start grid and the infield. `tests/driftTrack.test.ts` covers a synthetic scene, plus the real scene when the local file is present: grid on asphalt, more than 500 wall circles, and a car drives off the grid.
+   - Seen in the Browser pane: the map loads with no console errors and the S14 drives off the grid.
+
+**Open issues (U13):** the pond is a concrete basin with a water plane on top (no swimming or splash). The tree wall is drawn opaque; any alpha in its texture is ignored, which is unverified at distance. The personal APK grows by about 95 MB of models.
+
 ## U12 — 7 fixes from the user's list (DONE, 2026-12-10)
 
 1. **Drift mode** (lobby → Mode → Drift). It fits the `drift.json` `kit` on top of the garage build: 50° lock with little speed reduction, a welded rear diff, no TC, a 1.5× rear anti-roll bar and a 6000 Nm hydraulic handbrake. 4x4s that lack a 2H mode get one. The car starts in 2H with the rear locked and TC off.

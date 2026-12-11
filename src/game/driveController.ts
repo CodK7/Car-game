@@ -107,8 +107,12 @@ export class DriveController {
     const maxSteer = v.spec.steer.maxDeg * rad * (1 - v.spec.steer.speedReduce * Math.min(1, Math.abs(v.speed) / 33));
     const want = (Math.sign(beta) * (Math.abs(beta) - dead) + A.rateGain * dBeta) / Math.max(maxSteer, 0.05);
     const k = A.gain * (1 - A.fadeWithInput * Math.abs(c.steer));
-    c.steer = Math.max(-1, Math.min(1, c.steer + want * k));
     const over = (Math.abs(beta) - A.maxAngleDeg * rad) / (A.throttleFadeDeg * rad);
+    // past the max angle a drifter unwinds: the player's steer INTO the slide (against the counter-steer) fades out
+    // over the same ramp, so a held key cannot keep over-rotating a strong rear-drive car
+    let player = c.steer;
+    if (over > 0 && player * want < 0) player *= Math.max(0, 1 - over * A.unwind);
+    c.steer = Math.max(-1, Math.min(1, player + want * k));
     if (over > 0) c.throttle *= Math.max(A.minThrottle, 1 - over);
   }
 

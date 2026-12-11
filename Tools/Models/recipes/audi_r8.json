@@ -1,0 +1,89 @@
+{
+  "_doc": "Audi R8 by wallon (@realwallon), CC BY. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.65
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.3,
+  "wheel": "[|]tire$",
+  "tyre": "[|]tire$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": {
+    "paint": 0.55,
+    "interior": 0.25,
+    "black": 0.4,
+    "trim": 0.4,
+    "chrome": 0.35
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "[|](license_plate|calipers)$",
+      "drop"
+    ],
+    [
+      "[|]tire$",
+      "rubber",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]body$",
+      "paint"
+    ],
+    [
+      "[|]glass$",
+      "glass"
+    ],
+    [
+      "[|]white_lights$",
+      "lens"
+    ],
+    [
+      "[|]red_lights$",
+      "tail"
+    ],
+    [
+      "[|]chrome$",
+      "chrome"
+    ],
+    [
+      "[|](black|pure_black|matte_black|material)$",
+      "black",
+      {
+        "color": "mat"
+      }
+    ],
+    [
+      "[|]carbon_fiber$",
+      "black",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]wheel$",
+      "alu",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ]
+}

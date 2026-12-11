@@ -1,0 +1,85 @@
+{
+  "_doc": "Ferrari F40 by Black Snow (@BlackSnow02), CC BY. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.45
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.3,
+  "wheel": "[|]Scene_-_Root\\.002$",
+  "tyre": "[|]Scene_-_Root\\.002$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": {
+    "paint": 0.55,
+    "interior": 0.25,
+    "black": 0.4,
+    "trim": 0.4,
+    "chrome": 0.35
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "[|]F40_Logos$",
+      "drop"
+    ],
+    [
+      "[|]Scene_-_Root\\.002$",
+      "rubber"
+    ],
+    [
+      "[|]material$",
+      "paint"
+    ],
+    [
+      "[|]F40_Rrims$",
+      "alu"
+    ],
+    [
+      "[|]F40_(Glass|Window)",
+      "glass"
+    ],
+    [
+      "[|](super_headlight|F40_Headlights)$",
+      "lens"
+    ],
+    [
+      "[|]super_(brakelight|reverselight)$",
+      "tail"
+    ],
+    [
+      "[|]super_signal",
+      "amber"
+    ],
+    [
+      "[|]F40_Chrome",
+      "chrome"
+    ],
+    [
+      "[|]F40_(Cockpit|Display|Skin|Pedali|Tappetini|Sheft|Strelki)",
+      "interior",
+      {
+        "color": "mat",
+        "interior": true
+      }
+    ],
+    [
+      "[|]super_gauges$",
+      "gauge"
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ]
+}

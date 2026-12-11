@@ -1,0 +1,97 @@
+{
+  "_doc": "Lamborghini Countach LPI 800-4 (2021) by @Lexyc16, CC BY-NC. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 0,
+  "auto": {
+    "wheelbase": 2.7
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.3,
+  "wheel": "Object_3[6-9][|]Material\\.025$",
+  "tyre": "Object_3[6-9][|]Material\\.025$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": {
+    "paint": 0.55,
+    "interior": 0.25,
+    "black": 0.4,
+    "trim": 0.4,
+    "chrome": 0.35
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "Lamborghini|[|]Material\\.(029|001)$",
+      "drop"
+    ],
+    [
+      "[|]Material\\.025$",
+      "rubber",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]Material\\.012$",
+      "paint"
+    ],
+    [
+      "[|]Material\\.011$",
+      "alu",
+      {
+        "color": "#2a2b2d"
+      }
+    ],
+    [
+      "[|]Material\\.004$",
+      "glass"
+    ],
+    [
+      "[|]Material\\.007$",
+      "black",
+      {
+        "color": "#0b0b0c",
+        "gloss": 0.8
+      }
+    ],
+    [
+      "[|]Material\\.008$",
+      "lens"
+    ],
+    [
+      "[|]Material\\.009$",
+      "tail"
+    ],
+    [
+      "[|]Material\\.(003|010|016)$",
+      "chrome"
+    ],
+    [
+      "[|]Material\\.042$",
+      "trim",
+      {
+        "color": "#b5121b"
+      }
+    ],
+    [
+      "[|]Material\\.002$",
+      "black",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ]
+}

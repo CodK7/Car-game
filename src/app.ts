@@ -18,6 +18,7 @@ import { TerrainShadowBaker } from './world/shadowBake';
 import worldCfg from './config/world.json';
 import mapsCfg from './config/maps.json';
 import { isMapId, loadMap, MapId, pickSpawn, wahibaSpawns, perimeterFence, GameMapData, MapSpawn } from './world/maps';
+import { loadDriftTrack } from './world/maps/driftTrack';
 import { objMaterial } from './gfx/objMaterial';
 import type { Ground } from './world/terrainData';
 import { DriveSession } from './game/driveSession';
@@ -128,9 +129,9 @@ export class App {
       deformUniforms = terrain;
     } else {
       status('map');
-      const map = (this.map = loadMap(this.mapId));
+      const map = (this.map = this.mapId === 'drift' ? await loadDriftTrack() : loadMap(this.mapId));
       const view = (this.mapView = map.build());
-      view.group.add(perimeterFence(map.bounds, map.ground, objMaterial({ vertexColors: true }), this.mapId === 'city' ? (_x, z) => z < mapsCfg.maps.city.corniche.parapet : undefined));
+      if (this.mapId !== 'drift') view.group.add(perimeterFence(map.bounds, map.ground, objMaterial({ vertexColors: true }), this.mapId === 'city' ? (_x, z) => z < mapsCfg.maps.city.corniche.parapet : undefined));
       this.scene.add(view.group);
       this.ground = map.ground;
       this.spawns = map.spawns;

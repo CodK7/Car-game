@@ -1,0 +1,65 @@
+{
+  "_doc": "Porsche 911 GT3 RS (Weissach RS) 'snow edition' by MattsActuallyUsefulModels, CC BY-NC-SA (user zip porsche-911-gt3-rs-snow-edition.zip, Assets/dl, local use only). Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.457
+  },
+  "wheelLabel": false,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.09,
+  "wheel": "WHEEL_(LF|RF|LR|RR)_\\d+/",
+  "tyre": "tyre_",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.12,
+  "ratio": {
+    "paint": 0.165,
+    "interior": 0.075,
+    "black": 0.12,
+    "trim": 0.12,
+    "chrome": 0.105
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "tyre_",
+      "rubber",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]lens_6$",
+      "paint",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]lens_2$",
+      "glass"
+    ],
+    [
+      "COCKPIT_HR|STEER_HR|CINTURE",
+      "interior",
+      {
+        "color": "mat",
+        "tex": true,
+        "interior": true
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ],
+  "_budget": "ratios scaled x0.3 to keep the GLB near 120k triangles (APK size)"
+}
