@@ -7,10 +7,11 @@ import { buildCity } from './city';
 import type { FnGround, GameMapData, MapSpawn } from './mapKit';
 import { Batch } from './mapKit';
 
-export type MapId = 'wahiba' | 'circuit' | 'highway' | 'city';
+export type MapId = 'wahiba' | 'circuit' | 'highway' | 'city' | 'drift';
 export type { GameMapData, MapSpawn };
 
-export const MAP_IDS = cfg.order as MapId[];
+/** maps built from local-only third-party models are hidden in share builds (they never ship public/local) */
+export const MAP_IDS = (cfg.order as MapId[]).filter((id) => !(import.meta.env?.MODE === 'share' && (cfg.maps as Record<string, { localOnly?: boolean }>)[id].localOnly));
 
 export function isMapId(s: unknown): s is MapId {
   return typeof s === 'string' && (MAP_IDS as string[]).includes(s);
@@ -31,7 +32,7 @@ export function wahibaSpawns(): MapSpawn[] {
 const cache = new Map<MapId, GameMapData>();
 
 /** build a procedural map's physics data (cached; render meshes come from `.build()`) */
-export function loadMap(id: Exclude<MapId, 'wahiba'>): GameMapData {
+export function loadMap(id: Exclude<MapId, 'wahiba' | 'drift'>): GameMapData {
   let m = cache.get(id);
   if (!m) {
     m = id === 'circuit' ? buildCircuit() : id === 'highway' ? buildHighway() : buildCity();

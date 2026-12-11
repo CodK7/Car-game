@@ -82,5 +82,275 @@
       "wheels": true
     },
     "wheel": {"style": "multispoke", "spokes": 10, "rim": "#1d1e20", "face": "#1d1e20", "lip": "#2a2b2d"}
+  },
+  "countach": {
+    "base": "patrol",
+    "paint": "#e6e8ea",
+    "model": {
+      "url": "local/countach.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0],
+      "bonnet": [0,0.6799999999999999,-1.2],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "audi_r8": {
+    "base": "patrol",
+    "paint": "#c7581a",
+    "model": {
+      "url": "local/audi_r8.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0],
+      "bonnet": [0,0.6799999999999999,-1.175],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "bmw_m4_f82": {
+    "base": "patrol",
+    "paint": "#2a6fd0",
+    "model": {
+      "url": "local/bmw_m4_f82.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0.3],
+      "bonnet": [0,0.6799999999999999,-1.256],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "dodge_challenger": {
+    "base": "patrol",
+    "paint": "#e8e8e8",
+    "model": {
+      "url": "local/dodge_challenger.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0.3],
+      "bonnet": [0,0.6799999999999999,-1.323],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "ferrari_f40": {
+    "base": "patrol",
+    "paint": "#a01010",
+    "model": {
+      "url": "local/ferrari_f40.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0],
+      "bonnet": [0,0.6799999999999999,-1.075],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "ford_f150_raptor": {
+    "base": "lc200",
+    "paint": "#1d1e20",
+    "model": {
+      "url": "local/ford_f150_raptor.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.98,0.3],
+      "bonnet": [0,1.06,-1.7],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "mustang_gt500": {
+    "base": "patrol",
+    "paint": "#0c2a55",
+    "model": {
+      "url": "local/mustang_gt500.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0.3],
+      "bonnet": [0,0.6799999999999999,-1.21],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "porsche_930": {
+    "base": "patrol",
+    "paint": "#2a2626",
+    "model": {
+      "url": "local/porsche_930.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0],
+      "bonnet": [0,0.6799999999999999,-0.986],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "lexus_lx600": {
+    "base": "lc200",
+    "paint": "#101112",
+    "model": {
+      "url": "local/lexus_lx600.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.98,0.3],
+      "bonnet": [0,1.06,-1.275],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "mclaren_f1": {
+    "base": "patrol",
+    "paint": "#e6e6e6",
+    "model": {
+      "url": "local/mclaren_f1.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [0,0.6,0],
+      "bonnet": [0,0.6799999999999999,-1.209],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "g63_amg": {
+    "base": "lc200",
+    "paint": "#c40000",
+    "model": {
+      "url": "local/g63_amg.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.98,0.3],
+      "bonnet": [0,1.06,-1.295],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "gtr_r35": {
+    "base": "patrol",
+    "paint": "#b88a10",
+    "model": {
+      "url": "local/gtr_r35.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0.3],
+      "bonnet": [0,0.6799999999999999,-1.24],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "patrol_y61": {
+    "base": "lc200",
+    "paint": "#141414",
+    "model": {
+      "url": "local/patrol_y61.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.98,0.3],
+      "bonnet": [0,1.06,-1.335],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "rr_ghost": {
+    "base": "patrol",
+    "paint": "#a8a8a8",
+    "model": {
+      "url": "local/rr_ghost.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.8,0.3],
+      "bonnet": [0,0.88,-1.497],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "supra_gr": {
+    "base": "patrol",
+    "paint": "#b51b1b",
+    "model": {
+      "url": "local/supra_gr.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0.3],
+      "bonnet": [0,0.6799999999999999,-1.085],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "lexus_lc500": {
+    "base": "patrol",
+    "paint": "#e8e8e8",
+    "model": {
+      "url": "local/lexus_lc500.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0.3],
+      "bonnet": [0,0.6799999999999999,-1.285],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "nissan_s14": {
+    "base": "patrol",
+    "paint": "#151515",
+    "model": {
+      "url": "local/nissan_s14.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [0.37,0.6,0.3],
+      "bonnet": [0,0.6799999999999999,-1.112],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
+  },
+  "porsche_gt3rs": {
+    "base": "patrol",
+    "paint": "#f0f0f0",
+    "model": {
+      "url": "local/porsche_gt3rs.glb",
+      "yOffset": 0,
+      "pitchDeg": 0,
+      "fitWheelbase": true,
+      "eye": [-0.36,0.6,0],
+      "bonnet": [0,0.6799999999999999,-1.078],
+      "hideFallback": true,
+      "wheels": true
+    },
+    "wheel": {"style":"multispoke","spokes":10,"rim":"#1d1e20","face":"#1d1e20","lip":"#2a2b2d"}
   }
 }

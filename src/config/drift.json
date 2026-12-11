@@ -1,5 +1,5 @@
 {
-  "_doc": "Drift / hajwala layer (src/game/driveController.ts, src/game/driveSession.ts). assist = automatic counter-steer toward the direction of travel while the body slides: (slip - deadband + rateGain[s] * slip rate) / steering lock, faded by fadeWithInput * |player steer|; past maxAngleDeg the throttle is cut linearly over throttleFadeDeg down to minThrottle (settings: Drift assist). hud = drift angle + combo score. Angles in degrees, speeds in m/s.",
+  "_doc": "Drift / hajwala layer (src/game/driveController.ts, src/game/driveSession.ts). assist = automatic counter-steer toward the direction of travel while the body slides: (slip - deadband + rateGain[s] * slip rate) / steering lock, faded by fadeWithInput * |player steer|; past maxAngleDeg the throttle is cut linearly over throttleFadeDeg down to minThrottle and the player's steer into the slide fades out at unwind x the same ramp (U13: strong rear-drive road cars over-rotated with the kit) (settings: Drift assist). hud = drift angle + combo score. Angles in degrees, speeds in m/s.",
   "assist": {
     "gain": 1,
     "deadbandDeg": 2,
@@ -8,7 +8,8 @@
     "rateGain": 0.2,
     "maxAngleDeg": 35,
     "throttleFadeDeg": 15,
-    "minThrottle": 0.25
+    "minThrottle": 0.25,
+    "unwind": 1
   },
   "hud": {
     "minAngleDeg": 12,
@@ -204,6 +205,24 @@
     "jeep": "midsize",
     "gmc": "midsize",
     "lc76": "pickup",
-    "bmw_m4_gt3": "sedan"
+    "bmw_m4_gt3": "sedan",
+    "countach": "sedan",
+    "audi_r8": "sedan",
+    "bmw_m4_f82": "sedan",
+    "dodge_challenger": "sedan",
+    "ferrari_f40": "sedan",
+    "mustang_gt500": "sedan",
+    "porsche_930": "sedan",
+    "mclaren_f1": "sedan",
+    "gtr_r35": "sedan",
+    "rr_ghost": "sedan",
+    "supra_gr": "sedan",
+    "lexus_lc500": "sedan",
+    "nissan_s14": "sedan",
+    "porsche_gt3rs": "sedan",
+    "ford_f150_raptor": "pickup",
+    "lexus_lx600": "fullsize",
+    "g63_amg": "fullsize",
+    "patrol_y61": "fullsize"
   }
 }

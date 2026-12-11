@@ -1,0 +1,81 @@
+{
+  "_doc": "Lexus LX 600 by @KINGSLEY_king, CC BY. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.85
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.3,
+  "wheel": "[|](Material_00[3-8]|Tire_black|tire)$",
+  "tyre": "[|](Material_00[3-8]|Tire_black|tire)$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": {
+    "paint": 0.55,
+    "interior": 0.25,
+    "black": 0.4,
+    "trim": 0.4,
+    "chrome": 0.35
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "[|](Stand|logo|plate)$",
+      "drop"
+    ],
+    [
+      "[|](Material_00[3-8]|Tire_black|tire)$",
+      "rubber"
+    ],
+    [
+      "[|](car_paint|paint)$",
+      "paint"
+    ],
+    [
+      "[|](windows|glass)$",
+      "glass"
+    ],
+    [
+      "[|](red_glass|red_light)$",
+      "tail"
+    ],
+    [
+      "[|](LED_light|reflex|shine)$",
+      "lens"
+    ],
+    [
+      "[|]3__orange$",
+      "amber"
+    ],
+    [
+      "[|](chrome|chrome_001|grille|logo_001)$",
+      "chrome"
+    ],
+    [
+      "[|]interior$",
+      "interior",
+      {
+        "color": "mat",
+        "interior": true
+      }
+    ],
+    [
+      "[|]mirror$",
+      "mirror"
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ]
+}

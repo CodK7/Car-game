@@ -26,16 +26,34 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U10 — stutter fix, LC200 + GMC Typhoon (local), new lobby, AI image prompts | DONE | Low frame 22 → 10 ms (`__app.measure`), tests + build + smoke green, lobby checked in the Browser pane |
 | U11 — 3 hand-made maps, studied spawns, BMW M4 GT3 (local), race physics, per-car engine voices, cameras, Sketchfab downloads | DONE (sound not judged by ear; maps not FPS-measured on the UHD 630) | 137 tests, smoke 11/11 (4 map runs), maps + lobby + camera checked in the Browser pane |
 | U12 — drift mode, distinct voices, back-to-lobby, close camera at speed, audio lifecycle, breakable lights, lobby garage | DONE (headphones / background audio not tested on a real phone; voices not judged by ear) | 145 tests, build + smoke green, each feature checked in the Browser pane |
-| U13 — drift classes from the user's Forza sim-cade spec | DONE (not felt by hand in the browser) | 149 tests, build + smoke green, `tests/drift.test.ts` → `tests/tmp/drift_metrics.json` |
+| U14 — drift classes from the user's Forza sim-cade spec | DONE (not felt by hand in the browser) | 149 tests, build + smoke green, `tests/drift.test.ts` → `tests/tmp/drift_metrics.json` |
 
-## U13 — drift classes (Forza sim-cade spec) (DONE, 2026-12-11)
+## U14 — drift classes (Forza sim-cade spec) (DONE, 2026-12-11)
 
 The user supplied a spec ("دليل وزنيات وفيزياء الدريفت", 7 rules + a per-class table). Most rules were already in the game: the 120 Hz fixed step, real weight transfer through the suspension, counter-steer assist, welded rear diff, sand sinkage. Added in drift mode only:
 - **4 classes** in `drift.json` (`classes`, `classOf`): sedan (GT3), full-size (Patrol, LC100, LC200), mid-size (Jeep, GMC), pickup (LC76). Each sets max steer, assist gain, peak slip angle, slide grip and yaw damping from the spec table. `garage.driftEffects(name)` = kit + class.
 - **Soft-peak tyre** (`tyre.slideGrip`): past the peak the lateral force eases to 66–74 % of the peak. Only the sideways share of the slip uses it, so a spinning rear wheel keeps its drive force.
 - **Yaw damping** (`spec.yawDamp`): a damping torque on the yaw rate, faded in between 25° and 45° of body slip.
-- Result (scripted handbrake drift on asphalt, assist on, 2H): every car holds 4.5–4.7 s at 42–49° without spinning; kit alone was 3.5–4.8 s. GT3 3.53 → 4.67 s, Patrol 3.98 → 4.60 s.
+- Result before merging master (7 cars, scripted handbrake drift on asphalt, assist on, 2H): every car held 4.5–4.7 s at 42–49° without spinning; kit alone was 3.5–4.8 s. After merging master (25 cars, with the U13 steer unwind): 4.28–4.87 s at 40–44°, none spun, line-up total equal to or above the kit alone.
 - Not applied: the spec's mass / wheelbase / CG / torque / weight-bias rows (each car keeps its real figures) and the 80–95 % partial diff lock (the kit welds the rear).
+
+## U13 — 18 more cars and the Drift Park map (DONE, 2026-12-11)
+
+The user asked to add the 15 Sketchfab cars that were saved earlier (`Sketchfab_Cars/`), plus 3 new cars and a drift-track scene. All of them are local only: the models sit in the git-ignored `public/local`, every preset is `localOnly`, and share builds hide both the cars and the map.
+
+1. **18 imported cars**: Countach LPI 800-4, Audi R8 V10, BMW M4 F82, Challenger Hellcat, Ferrari F40, F-150 Raptor, Mustang GT500, Porsche 930 Turbo, Lexus LX 600, McLaren F1, G 63 AMG, GT-R R35, Patrol Super Safari Y61, Rolls-Royce Ghost, GR Supra, Lexus LC 500 (Wald), Nissan S14 drift build (LS V8) and Porsche 911 GT3 RS.
+   - Importer (`Tools/Models/import_glb.mjs`): `auto` centres a model on its tyres and scales it to the real wheelbase (Sketchfab files come in any unit and offset). `wheelAuto` adds every triangle inside a corner tyre box to the wheel (for merged meshes). `wheelFrom` cuts the wheel template from another corner (the Countach front wheels are modelled steered). `wheelLabel` matches material labels instead of node paths.
+   - `Tools/Models/hubs.mjs` prints the hub data of the GLBs. The four heaviest models were cut to about 120 k triangles (GT3 RS 15.5 → 7.6 MB). The Ghost's magenta placeholder interior textures were replaced by plain leather.
+   - Seen in the Browser pane: every car stands on its wheels, faces forward, and has wheels in the right place.
+2. **Specs** (`vehicles.json`): maker figures for power, torque, mass, dimensions, gearbox, drive and top speed, listed per car in `sources`. Sports cars are cloned from the GT3 chassis model with road tyres; SUVs and the Raptor are cloned from the LC200 (4H/4L, the Raptor has longer travel). Wheelbase, tracks and tyre size follow the model.
+3. **Voices** (`audio.json`): each car has its own voice. V12 (Countach, McLaren, Ghost), V10 (R8), flat-6 (930, GT3 RS) and flat-plane V8 (F40) override the family's cylinders and firing order. `tests/voices.test.ts` still passes with 25 cars (closest pair > 12 %).
+4. **Drift assist unwind** (`drift.json` `assist.unwind`): past the maximum angle the player's steer into the slide fades out over the same ramp as the throttle. Without it, the drift kit over-rotated the strong rear-drive road cars: M4 F82 2.5 s with the kit vs 4.9 s stock. With it, every one of the 25 cars holds a 4.3–4.9 s drift with the kit (`tests/drift.test.ts`).
+5. **Drift Park map** (`maps.json` `drift`, `src/world/maps/driftTrack.ts`): the third-party scene is baked by `Tools/Models/track_glb.mjs` (FBX → GLB, cm → m, textures resized, 3.8 MB) into `public/local/drift_tracks.glb`.
+   - The physics comes from the mesh names: surfaces are rasterised on a 0.5 m grid (asphalt, kerb, paint, dirt infield, grass, concrete pond bench), and the bottom edges of the fences, tree wall, posts and checkpoints become circle-chain walls.
+   - Two spawns: the start grid and the infield. `tests/driftTrack.test.ts` covers a synthetic scene, plus the real scene when the local file is present: grid on asphalt, more than 500 wall circles, and a car drives off the grid.
+   - Seen in the Browser pane: the map loads with no console errors and the S14 drives off the grid.
+
+**Open issues (U13):** the pond is a concrete basin with a water plane on top (no swimming or splash). The tree wall is drawn opaque; any alpha in its texture is ignored, which is unverified at distance. The personal APK grows by about 95 MB of models.
 
 ## U12 — 7 fixes from the user's list (DONE, 2026-12-10)
 

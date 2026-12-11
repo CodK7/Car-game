@@ -1,0 +1,93 @@
+{
+  "_doc": "McLaren F1 (1993) by Alex.Ka. (@Alex.Ka.), CC BY-NC. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.718
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.3,
+  "wheel": "[|]tire(_side)?$",
+  "tyre": "[|]tire(_side)?$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": {
+    "paint": 0.55,
+    "interior": 0.25,
+    "black": 0.4,
+    "trim": 0.4,
+    "chrome": 0.35
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "[|](floor|material|plate_F|plate_R|F1_nip_logo|rimlogo|McLaren_supportlogo|McLaren_logo|F1_red_F|F1_red_R|McLAREN_RED_LINE|F1_side|F1_front_plastic)$",
+      "drop"
+    ],
+    [
+      "[|]tire(_side)?$",
+      "rubber",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|](McLaren_F1_1993_By_Alex_Ka|McLAREN_sidelogo|McLAREN_sidelogo_FBUMPER)$",
+      "paint",
+      {
+        "tex": false
+      }
+    ],
+    [
+      "[|]windo_",
+      "glass",
+      {
+        "tex": false
+      }
+    ],
+    [
+      "[|](headlight_1|headlight_2|headlightglass)$",
+      "lens",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|](brakelight|rear_turn_signal|rear_lamp)$",
+      "tail",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|](front_turn_signal|side_turn_signal)$",
+      "amber"
+    ],
+    [
+      "[|](chrome|chrome2|mirrors)$",
+      "chrome"
+    ],
+    [
+      "[|]interior$",
+      "interior",
+      {
+        "color": "mat",
+        "tex": true,
+        "interior": true
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ]
+}

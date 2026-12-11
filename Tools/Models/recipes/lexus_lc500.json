@@ -1,0 +1,90 @@
+{
+  "_doc": "Lexus LC 500 'Wald Sports Line' (user zip lexus-lc-500-wald-sports-line-wwwvecarzcom.zip, Assets/dl, local use only). Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.87
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.3,
+  "wheel": "[|](AC_TIRESIDE|AC_TREAD)$",
+  "tyre": "[|](AC_TIRESIDE|AC_TREAD)$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": {
+    "paint": 0.55,
+    "interior": 0.25,
+    "black": 0.4,
+    "trim": 0.4,
+    "chrome": 0.35
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "[|](Material #13|lexus_caliper)$",
+      "drop"
+    ],
+    [
+      "[|](AC_TIRESIDE|AC_TREAD)$",
+      "rubber",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]CSR2_CarPaint$",
+      "paint",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|](GlassClear|Window)$",
+      "glass",
+      {
+        "tex": false
+      }
+    ],
+    [
+      "[|](taillight|GlassRed|light_glass_red)$",
+      "tail",
+      {
+        "tex": true
+      }
+    ],
+    [
+      "[|]GlassAmber$",
+      "amber"
+    ],
+    [
+      "[|]CSR2_Light$",
+      "lens",
+      {
+        "tex": true,
+        "opacity": 1
+      }
+    ],
+    [
+      "[|](Leather|Leather_2|CSR2_Interior|carpet|Int_matel|Int_glass|CSR2_InteriorTilling|steer_chrome|CSR2_InteriorA)$",
+      "interior",
+      {
+        "color": "mat",
+        "tex": true,
+        "interior": true
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ]
+}

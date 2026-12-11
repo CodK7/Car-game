@@ -57,6 +57,7 @@ const MAP_ICON: Record<MapId, string> = {
   circuit: '<path d="M6 19c-3 0-4-3-2-5l5-6c2-2 5-3 7-1s1 4-1 5-1 3 1 3h2c2 0 3 2 2 3s-2 1-3 1z"/><path d="M9 5v-2h3v2"/>',
   highway: '<path d="M9 22 11 2M15 22 13 2"/><path d="M12 20v-2M12 14v-2M12 8v-2"/><path d="M3 22 9 2M21 22 15 2" stroke-opacity=".5"/>',
   city: '<path d="M3 21h18M5 21V9h5v12M10 21V4h6v17M16 21v-9h4v9"/><path d="M7 12h1M7 15h1M12 7h2M12 10h2M12 13h2"/>',
+  drift: '<path d="M4 18c0-6 4-9 8-9s8 3 8 9"/><path d="M7 18c0-3 2-5 5-5s5 2 5 5"/><path d="M3 21c2-1 3-1 5 0s3 1 5 0 3-1 5 0" stroke-opacity=".5"/>',
 };
 /** world tab: the big Wahiba card (real desert only), the map picker and the spawn points of the loaded map */
 function mapsHtml(): string {

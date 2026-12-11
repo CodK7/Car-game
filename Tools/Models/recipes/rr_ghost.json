@@ -1,0 +1,96 @@
+{
+  "_doc": "Rolls-Royce Ghost by Black Snow (@BlackSnow02), CC BY. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 3.295
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.165,
+  "wheel": "[|]Scene_-_Root$",
+  "tyre": "[|]Scene_-_Root$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.22,
+  "ratio": {
+    "paint": 0.303,
+    "interior": 0.138,
+    "black": 0.22,
+    "trim": 0.22,
+    "chrome": 0.193
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "rrlogo|rolls_royce_logo|[|](rrghost_badges|amdb11_badging\\.002|amdb11_caliper\\.002|rrghost_goodwood|rrghost_rrgreen)$",
+      "drop"
+    ],
+    [
+      "[|]Scene_-_Root$",
+      "rubber"
+    ],
+    [
+      "[|]rrghost_paint$",
+      "paint"
+    ],
+    [
+      "[|]rrghost_paint_b$",
+      "paint3",
+      {
+        "color": "#141516"
+      }
+    ],
+    [
+      "[|](rrghost_glass|vehicle_generic_glasswindows2)$",
+      "glass"
+    ],
+    [
+      "[|]rrghost_glass_b$",
+      "tail",
+      {
+        "opacity": 0.8
+      }
+    ],
+    [
+      "[|]rrghost_taillight",
+      "tail"
+    ],
+    [
+      "[|](rrghost_headlight|rrghost_runninglight|rrghost_runninglight_b)$",
+      "lens",
+      {
+        "color": "mat"
+      }
+    ],
+    [
+      "[|]etk_wheel_05a$",
+      "alu",
+      {
+        "color": "#c9ccd0"
+      }
+    ],
+    [
+      "[|]rrghost_(leather|perforated|wood|interior|carpet|belt|speaker|alcantara|stitching|screen)",
+      "interior",
+      {
+        "color": "#2b2420",
+        "tex": false,
+        "interior": true,
+        "_why": "the source interior textures are magenta placeholders"
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ],
+  "_budget": "ratios scaled x0.55 to keep the GLB near 120k triangles (APK size)"
+}

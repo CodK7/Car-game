@@ -1,0 +1,88 @@
+{
+  "_doc": "Mercedes-Benz G63 AMG by Black Snow (@BlackSnow02), CC BY. Sketchfab model (Sketchfab_Cars/, local use only, never shared). recipe.auto centres it on its tyres and scales it to the real wheelbase; wheelAuto adds everything inside a tyre box (rim, disc, nuts) to the wheel; the wheel template is cut from the rear-right corner (front wheels may be modelled steered). Logos, badges and plates are dropped. [|] separates node path and material.",
+  "rotateY": 180,
+  "auto": {
+    "wheelbase": 2.89
+  },
+  "wheelLabel": true,
+  "wheelAuto": {},
+  "wheelFrom": "RR",
+  "wheelRatio": 0.3,
+  "wheel": "[|]Scene_-_Root\\.002$",
+  "tyre": "[|]Scene_-_Root\\.002$",
+  "texMax": 512,
+  "paintTexMax": 1024,
+  "defaultRatio": 0.4,
+  "ratio": {
+    "paint": 0.55,
+    "interior": 0.25,
+    "black": 0.4,
+    "trim": 0.4,
+    "chrome": 0.35
+  },
+  "defaultOpt": {
+    "color": "mat",
+    "tex": true
+  },
+  "rules": [
+    [
+      "logo|[|](setlogo01x|amg_texture5|int_badges|symbols|AMG_hood_logo|AMG_side_logo)$",
+      "drop"
+    ],
+    [
+      "[|]Scene_-_Root\\.002$",
+      "rubber"
+    ],
+    [
+      "[|]bodypaint$",
+      "paint"
+    ],
+    [
+      "[|]G-class_glass(_tint)?$",
+      "glass"
+    ],
+    [
+      "[|]G-class_glass\\.004$",
+      "lens"
+    ],
+    [
+      "[|]G-class_taillight",
+      "tail"
+    ],
+    [
+      "[|](G-class_lightled|nlightsf20|light1)$",
+      "lens",
+      {
+        "color": "mat"
+      }
+    ],
+    [
+      "[|]AMG_silver$",
+      "chrome"
+    ],
+    [
+      "[|]AMG_wheels_color$",
+      "alu",
+      {
+        "color": "#1c1d1f"
+      }
+    ],
+    [
+      "[|](leather|steering|AMG_dash|brabus_dash|seat_|door_plastic|window_plastic)",
+      "interior",
+      {
+        "color": "mat",
+        "tex": true,
+        "interior": true
+      }
+    ],
+    [
+      "[|].*",
+      "trim",
+      {
+        "color": "mat",
+        "tex": true
+      }
+    ]
+  ]
+}

@@ -90,7 +90,7 @@ describe('hand-made maps', () => {
   });
 
   it('every map in the order has names in both languages and a fallback spawn', () => {
-    expect(MAP_IDS).toEqual(['wahiba', 'circuit', 'highway', 'city']);
+    expect(MAP_IDS).toEqual(['wahiba', 'circuit', 'highway', 'city', 'drift']); // drift: local-only scene, hidden in share builds
     for (const id of MAP_IDS) {
       const m = mapInfo(id);
       expect(m.name.length).toBeGreaterThan(3);

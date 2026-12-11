@@ -82,7 +82,77 @@ const toHex = (c) => '#' + c.slice(0, 3).map((v) => Math.round(Math.pow(Math.max
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const src = await io.read(srcPath);
 const scene = src.getRoot().getDefaultScene() ?? src.getRoot().listScenes()[0];
-const RM = recipeMatrix();
+let RM = recipeMatrix();
+let wheelBoxes = null;
+// the wheel template is cut from this corner; 'RR' for sources whose front wheels are modelled steered
+const WHEEL_FROM = R.wheelFrom ?? 'FR';
+// a mesh is a road wheel when its node path matches recipe.wheel; with recipe.wheelLabel the regex is tested on
+// 'path|material' instead (merged Sketchfab exports keep all four wheels in one node, told apart only by material)
+const wheelTest = (npath, label) => !!(wheelRe && wheelRe.test(R.wheelLabel ? label : npath));
+
+// recipe.auto: centre the car on its four tyres (x, z) and scale it so the hub-to-hub wheelbase is auto.wheelbase metres.
+// Sources come in any unit and offset; the tyres are the one thing every car has, so they set the frame.
+if (R.auto) {
+  const pts = [];
+  const tp = [0, 0, 0];
+  scene.traverse((node) => {
+    const mesh = node.getMesh();
+    if (!mesh) return;
+    const names = [];
+    for (let p = node; p && p.propertyType === 'Node'; p = p.getParentNode()) names.unshift(p.getName());
+    const npath = names.join('/');
+    const M = mul(RM, node.getWorldMatrix());
+    for (const prim of mesh.listPrimitives()) {
+      const label = `${npath}|${prim.getMaterial()?.getName() ?? ''}`;
+      if (!wheelTest(npath, label) || !(tyreRe && tyreRe.test(label)) || classify(label).kind === 'drop') continue;
+      const P = prim.getAttribute('POSITION');
+      for (let v = 0; v < P.getCount(); v++) {
+        P.getElement(v, tp);
+        pts.push(M[0] * tp[0] + M[4] * tp[1] + M[8] * tp[2] + M[12], M[1] * tp[0] + M[5] * tp[1] + M[9] * tp[2] + M[13], M[2] * tp[0] + M[6] * tp[1] + M[10] * tp[2] + M[14]);
+      }
+    }
+  });
+  if (!pts.length) throw new Error('auto: no tyre vertices; check recipe.wheel / recipe.tyre');
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pts.length; i += 3) for (let a = 0; a < 3; a++) {
+    lo[a] = Math.min(lo[a], pts[i + a]);
+    hi[a] = Math.max(hi[a], pts[i + a]);
+  }
+  const cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2;
+  const zc = { F: [Infinity, -Infinity], R: [Infinity, -Infinity] };
+  for (let i = 0; i < pts.length; i += 3) {
+    const s = pts[i + 2] < cz ? zc.F : zc.R;
+    s[0] = Math.min(s[0], pts[i + 2]);
+    s[1] = Math.max(s[1], pts[i + 2]);
+  }
+  const wb = (zc.R[0] + zc.R[1]) / 2 - (zc.F[0] + zc.F[1]) / 2;
+  const s = R.auto.wheelbase ? R.auto.wheelbase / wb : 1;
+  const T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -cx, 0, -cz, 1];
+  const S = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
+  RM = mul(S, mul(T, RM));
+  if (R.wheelAuto) {
+    // four tyre boxes in the final frame, grown a little in x (rims sit slightly inboard of the tread)
+    const box = {};
+    for (let i = 0; i < pts.length; i += 3) {
+      const p = [s * (pts[i] - cx), s * pts[i + 1], s * (pts[i + 2] - cz)];
+      const c = (p[2] < 0 ? 'F' : 'R') + (p[0] > 0 ? 'R' : 'L');
+      const bx = (box[c] ??= { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] });
+      for (let a = 0; a < 3; a++) {
+        bx.lo[a] = Math.min(bx.lo[a], p[a]);
+        bx.hi[a] = Math.max(bx.hi[a], p[a]);
+      }
+    }
+    const grow = R.wheelAuto.grow ?? 0.01, inboard = R.wheelAuto.inboard ?? 0.04;
+    wheelBoxes = Object.values(box).map((bx) => {
+      const out = bx.lo[0] + bx.hi[0] > 0 ? 1 : -1; // +1 = right-side wheel
+      const lo = bx.lo.map((v) => v - grow), hi = bx.hi.map((v) => v + grow);
+      if (out > 0) lo[0] -= inboard;
+      else hi[0] += inboard;
+      return { lo, hi };
+    });
+  }
+  console.log('auto', JSON.stringify({ centre: [+cx.toFixed(3), +cz.toFixed(3)], wheelbaseSrc: +wb.toFixed(3), scale: +s.toFixed(5) }));
+}
 
 /** groups: key -> { kind, color, interior, tint, tex, texOp, pos[], nor[], uv[], idx[], wheel } */
 const groups = new Map();
@@ -91,7 +161,7 @@ const stats = { dropped: 0, kept: 0, wheel: 0 };
 
 function classify(label) {
   for (const r of rules) if (r.re.test(label)) return r;
-  return { kind: R.defaultKind ?? 'trim', opt: {} };
+  return { kind: R.defaultKind ?? 'trim', opt: R.defaultOpt ?? {} };
 }
 
 scene.traverse((node) => {
@@ -102,11 +172,11 @@ scene.traverse((node) => {
   const npath = names.join('/');
   const M = mul(RM, node.getWorldMatrix());
   const { n: N, det } = normalMat(M);
-  const isWheel = !!(wheelRe && wheelRe.test(npath));
   for (const prim of mesh.listPrimitives()) {
     if (prim.getMode() !== 4) continue;
     const mat = prim.getMaterial();
     const label = `${npath}|${mat?.getName() ?? ''}`;
+    const isWheel = wheelTest(npath, label);
     const rule = classify(label);
     if (rule.kind === 'drop') {
       stats.dropped += (prim.getIndices()?.getCount() ?? prim.getAttribute('POSITION').getCount()) / 3;
@@ -168,15 +238,42 @@ scene.traverse((node) => {
       }
     }
     const texKey = texObj ? `${src.getRoot().listTextures().indexOf(texObj)}:${texOp}` : '';
-    const key = `${isWheel ? 'W' : 'B'}|${kind}|${color}|${interior}|${texKey}|${opacity}|${o.gloss ?? ''}|${o.emissive ?? ''}`;
-    let G = groups.get(key);
-    if (!G) groups.set(key, (G = { wheel: isWheel, kind, color, interior, tint, texObj, texOp, opacity, gloss: o.gloss, emissive: o.emissive, pos: [], nor: [], uv: [], idx: [], hasUv: !!texObj }));
-    const remap = new Int32Array(nv).fill(-1);
+    const groupFor = (w) => {
+      const key = `${w ? 'W' : 'B'}|${kind}|${color}|${interior}|${texKey}|${opacity}|${o.gloss ?? ''}|${o.emissive ?? ''}`;
+      let G = groups.get(key);
+      if (!G) groups.set(key, (G = { wheel: w, kind, color, interior, tint, texObj, texOp, opacity, gloss: o.gloss, emissive: o.emissive, pos: [], nor: [], uv: [], idx: [], hasUv: !!texObj, remap: null }));
+      if (G.remapOwner !== prim) {
+        G.remapOwner = prim;
+        G.remap = new Int32Array(nv).fill(-1);
+      }
+      return G;
+    };
+    // recipe.wheelAuto: a body triangle that lies inside one tyre's box (rim, spokes, nuts, disc) belongs to that wheel
+    const inWheelBox = (k) => {
+      if (!wheelBoxes) return false;
+      for (const bx of wheelBoxes) {
+        let inside = true;
+        for (let j = 0; j < 3 && inside; j++) {
+          const v = tri(k, j);
+          for (let a2 = 0; a2 < 3; a2++) {
+            const p = pw[v * 3 + a2];
+            if (p < bx.lo[a2] || p > bx.hi[a2]) {
+              inside = false;
+              break;
+            }
+          }
+        }
+        if (inside) return true;
+      }
+      return false;
+    };
     const uvt = [0, 0];
     const flip = det < 0;
-    let added = 0;
     for (let k = 0; k < ntri; k++) {
-      if (isWheel && corner(k) !== 'FR') continue;
+      const w = isWheel || inWheelBox(k);
+      if (w && corner(k) !== WHEEL_FROM) continue;
+      const G = groupFor(w);
+      const remap = G.remap;
       const vs = [tri(k, 0), tri(k, 1), tri(k, 2)];
       if (flip) vs.reverse();
       for (const v of vs) {
@@ -191,10 +288,9 @@ scene.traverse((node) => {
         }
         G.idx.push(remap[v]);
       }
-      added++;
+      if (w) stats.wheel++;
+      else stats.kept++;
     }
-    if (isWheel) stats.wheel += added;
-    else stats.kept += added;
   }
 });
 
@@ -205,7 +301,7 @@ for (const [c, b] of Object.entries(tyreBox)) hub[c] = { c: b.min.map((v, a) => 
 const zF = (hub.FL.c[2] + hub.FR.c[2]) / 2, zR = (hub.RL.c[2] + hub.RR.c[2]) / 2;
 const origin = [(hub.FL.c[0] + hub.FR.c[0]) / 2, (hub.FL.c[1] + hub.FR.c[1] + hub.RL.c[1] + hub.RR.c[1]) / 4, (zF + zR) / 2];
 const tyreR = (hub.FL.r + hub.FR.r + hub.RL.r + hub.RR.r) / 4;
-const tyreW = (hub.FL.w + hub.FR.w + hub.RL.w + hub.RR.w) / 4;
+const tyreW = WHEEL_FROM[0] === 'R' ? (hub.RL.w + hub.RR.w) / 2 : (hub.FL.w + hub.FR.w + hub.RL.w + hub.RR.w) / 4;
 const info = {
   wheelbase: +(zR - zF).toFixed(3), trackF: +(hub.FR.c[0] - hub.FL.c[0]).toFixed(3), trackR: +(hub.RR.c[0] - hub.RL.c[0]).toFixed(3),
   tyreR: +tyreR.toFixed(3), tyreW: +tyreW.toFixed(3), hubHeight: +origin[1].toFixed(3),
@@ -216,7 +312,7 @@ console.log('hubs', JSON.stringify(info));
 await MeshoptSimplifier.ready;
 let trisAfter = 0;
 for (const G of groups.values()) {
-  const off = G.wheel ? hub.FR.c : origin;
+  const off = G.wheel ? hub[WHEEL_FROM].c : origin;
   for (let i = 0; i < G.pos.length; i += 3) {
     G.pos[i] -= off[0];
     G.pos[i + 1] -= off[1];

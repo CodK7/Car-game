@@ -1,6 +1,6 @@
 {
   "_doc": "Hand-made procedural maps next to the real Wahiba desert (src/world/maps). Units: metres, degrees, x = east, z = south, heading 0 = north (-z), 90 = east. Surfaces: grip multiplies the tyre's peak friction (SimGround.gripAt), loose feeds the sand sink model (0 = hard, 1 = loose sand). ASSUMPTION: grip factors are typical published ratios (dry asphalt 1, painted kerb ~0.9, dry grass ~0.5-0.6, gravel trap = loose material that the tyres sink into).",
-  "order": ["wahiba", "circuit", "highway", "city"],
+  "order": ["wahiba", "circuit", "highway", "city", "drift"],
   "breakable": {
     "_doc": "Knock-down street furniture (src/world/maps/breakables.ts): a car closing faster than breakAt (m/s) knocks the piece over; it takes its share of momentum (mass, kg) and topples about its base (rod under gravity, rests at restAngle rad). ASSUMPTION: thresholds are set for play (real breakaway posts are designed to shear at roughly 30-40 km/h), masses are typical for steel columns.",
     "gravity": 9.81,
@@ -86,6 +86,22 @@
         { "id": "boulevard", "name": "Main boulevard", "name_ar": "الجادة الرئيسية", "x": -420, "z": 6.05, "heading": 90 },
         { "id": "corniche", "name": "Corniche road", "name_ar": "طريق الكورنيش", "x": 380, "z": 594.8, "heading": 270 },
         { "id": "souq", "name": "Souq street", "name_ar": "شارع السوق", "x": -294.8, "z": -300, "heading": 0 }
+      ]
+    },
+    "drift": {
+      "_doc": "Third-party drift-track scene (Assets/dl/drift-tracks, kept local: public/local is git-ignored, share builds hide the map). Tools/Models/track_glb.mjs bakes it to model.url (cm -> m, recentred). The physics is derived from the mesh names at load (src/world/maps/driftTrack.ts): every surface mesh is rasterised onto a cell grid (later entries in 'surfaces' win), the topmost non-water triangle sets the height, and the bottom edges of every 'walls' mesh become a chain of circle obstacles.",
+      "name": "Drift Park", "name_ar": "ساحة الدرفت",
+      "desc": "Drift track with kerbs, infield, pond and fences", "desc_ar": "حلبة درفت فيها أرصفة وساحة وسطية وبركة وأسوار",
+      "localOnly": true,
+      "half": 220, "bounds": 200,
+      "model": { "url": "local/drift_tracks.glb", "scale": 0.01, "offset": [-4.75, 0.0515, 86.65] },
+      "cell": 0.5,
+      "surfaces": [["Ground.01", "grass"], ["Grass edge", "grass"], ["Ground 2", "dirt"], ["Pond Bench", "concrete"], ["Drift Track", "asphalt"], ["Kerbs", "kerb"], ["player 1", "paint"], ["Plane.001", "paint"]],
+      "water": ["water"],
+      "walls": { "meshes": [["Fence", "fence"], ["Plane", "tree"], ["S", "pole"], ["I", "pole"], ["A", "pole"], ["M", "pole"], ["DockyardEntranceHeightpost.001", "solid"], ["DockyardEntranceHeightpost.002", "solid"], ["Object_62.003", "solid"]], "baseBand": 0.4, "r": 0.3 },
+      "spawns": [
+        { "id": "grid", "name": "Start grid", "name_ar": "خط الانطلاق", "x": -66.75, "z": 84.65, "heading": 90, "_why": "the painted grid box ('player 1') behind the start line, facing the first checkpoint (S)" },
+        { "id": "infield", "name": "Infield pad", "name_ar": "الساحة الوسطية", "x": -4.75, "z": -10.35, "heading": 0 }
       ]
     }
   }
