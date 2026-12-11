@@ -26,6 +26,16 @@ Read with `DECISIONS.md`. Plan: `PROMPTS_Wahiba_WebGame.md` (Section A → B →
 | U10 — stutter fix, LC200 + GMC Typhoon (local), new lobby, AI image prompts | DONE | Low frame 22 → 10 ms (`__app.measure`), tests + build + smoke green, lobby checked in the Browser pane |
 | U11 — 3 hand-made maps, studied spawns, BMW M4 GT3 (local), race physics, per-car engine voices, cameras, Sketchfab downloads | DONE (sound not judged by ear; maps not FPS-measured on the UHD 630) | 137 tests, smoke 11/11 (4 map runs), maps + lobby + camera checked in the Browser pane |
 | U12 — drift mode, distinct voices, back-to-lobby, close camera at speed, audio lifecycle, breakable lights, lobby garage | DONE (headphones / background audio not tested on a real phone; voices not judged by ear) | 145 tests, build + smoke green, each feature checked in the Browser pane |
+| U13 — drift classes from the user's Forza sim-cade spec | DONE (not felt by hand in the browser) | 149 tests, build + smoke green, `tests/drift.test.ts` → `tests/tmp/drift_metrics.json` |
+
+## U13 — drift classes (Forza sim-cade spec) (DONE, 2026-12-11)
+
+The user supplied a spec ("دليل وزنيات وفيزياء الدريفت", 7 rules + a per-class table). Most rules were already in the game: the 120 Hz fixed step, real weight transfer through the suspension, counter-steer assist, welded rear diff, sand sinkage. Added in drift mode only:
+- **4 classes** in `drift.json` (`classes`, `classOf`): sedan (GT3), full-size (Patrol, LC100, LC200), mid-size (Jeep, GMC), pickup (LC76). Each sets max steer, assist gain, peak slip angle, slide grip and yaw damping from the spec table. `garage.driftEffects(name)` = kit + class.
+- **Soft-peak tyre** (`tyre.slideGrip`): past the peak the lateral force eases to 66–74 % of the peak. Only the sideways share of the slip uses it, so a spinning rear wheel keeps its drive force.
+- **Yaw damping** (`spec.yawDamp`): a damping torque on the yaw rate, faded in between 25° and 45° of body slip.
+- Result (scripted handbrake drift on asphalt, assist on, 2H): every car holds 4.5–4.7 s at 42–49° without spinning; kit alone was 3.5–4.8 s. GT3 3.53 → 4.67 s, Patrol 3.98 → 4.60 s.
+- Not applied: the spec's mass / wheelbase / CG / torque / weight-bias rows (each car keeps its real figures) and the 80–95 % partial diff lock (the kit welds the rear).
 
 ## U12 — 7 fixes from the user's list (DONE, 2026-12-10)
 

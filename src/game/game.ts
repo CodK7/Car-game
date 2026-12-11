@@ -5,7 +5,7 @@ import type { DriveSession } from './driveSession';
 import type { Input } from '../core/input';
 import type { TimeOfDay } from '../world/atmosphere';
 import { loadSave, writeSave, fitPart, buildOf, owns, SaveData } from './save';
-import { buildSpec, fitKit, Effect, LIVERIES, SLOTS, SLOT_NAMES, SlotName, peakPowerKW } from './garage';
+import { buildSpec, fitKit, driftEffects, LIVERIES, SLOTS, SLOT_NAMES, SlotName, peakPowerKW } from './garage';
 import driftCfg from '../config/drift.json';
 import { MissionRunner, MISSIONS } from './missions';
 import { P } from '../core/params';
@@ -202,7 +202,7 @@ export class Game {
   applyVehicle(name: string): void {
     this.save.vehicle = name;
     const spec = buildSpec(name, buildOf(this.save, name));
-    if (this.driftMode) fitKit(spec, driftCfg.kit.effects as Effect[]);
+    if (this.driftMode) fitKit(spec, driftEffects(name));
     this.drive.replaceVehicle(spec, name, this.paint(name));
     this.drive.driftMode = this.driftMode;
     if (this.driftMode) this.drive.driftStart();

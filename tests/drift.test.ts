@@ -5,7 +5,8 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { getSpec, VehicleSim, VehicleSpec } from '../src/vehicle/vehicleSim';
 import { PlaneGround } from '../src/world/terrainData';
 import { DriveController } from '../src/game/driveController';
-import { fitKit, Effect } from '../src/game/garage';
+import { fitKit, Effect, driftEffects } from '../src/game/garage';
+import { tyreState, tyreForce, TyreState } from '../src/vehicle/tyre';
 import driftCfg from '../src/config/drift.json';
 import vehCfg from '../src/config/vehicles.json';
 
@@ -128,7 +129,8 @@ describe('drift setup (Patrol VTC, hajwala)', () => {
 
 describe('drift mode kit (U12, drift.json kit)', () => {
   const cars = Object.keys(vehCfg).filter((k) => !k.startsWith('_'));
-  const kit = (k: string) => fitKit(structuredClone(getSpec(k)), driftCfg.kit.effects as Effect[]);
+  const kit = (k: string) => fitKit(structuredClone(getSpec(k)), driftEffects(k));
+  const kitOnly = (k: string) => fitKit(structuredClone(getSpec(k)), driftCfg.kit.effects as Effect[]);
 
   it('fits on every car: more lock, rear locker, no traction control, a rear-drive mode', () => {
     for (const k of cars) {
@@ -163,5 +165,76 @@ describe('drift mode kit (U12, drift.json kit)', () => {
     expect(sumKit).toBeGreaterThan(sumStock * 1.3);
     console.log('DRIFT KIT', JSON.stringify(rows));
     metrics['drift mode kit per car'] = rows as Record<string, never>;
+  });
+});
+
+describe('drift classes (U13, Forza sim-cade spec)', () => {
+  const cars = Object.keys(vehCfg).filter((k) => !k.startsWith('_'));
+  const classes = driftCfg.classes as unknown as Record<string, { effects: Effect[] }>;
+
+  it('every car maps to a class and gets its spec values (steer 54-60 deg, peak slip 7-10 deg, slide grip 0.65-0.78)', () => {
+    for (const k of cars) {
+      const s = fitKit(structuredClone(getSpec(k)), driftEffects(k));
+      expect(s.steer.maxDeg, k).toBeGreaterThanOrEqual(54);
+      expect(s.steer.maxDeg, k).toBeLessThanOrEqual(62);
+      expect(s.tyre.alphaPeakDeg, k).toBeGreaterThanOrEqual(7);
+      expect(s.tyre.alphaPeakDeg, k).toBeLessThanOrEqual(10);
+      expect(s.tyre.slideGrip!, k).toBeGreaterThanOrEqual(0.65);
+      expect(s.tyre.slideGrip!, k).toBeLessThanOrEqual(0.78);
+      expect(s.yawDamp!.rate, k).toBeGreaterThan(0);
+      expect(getSpec(k).yawDamp, 'stock spec untouched').toBeUndefined();
+    }
+    expect(Object.keys(classes).filter((c) => !c.startsWith('_')).sort()).toEqual(['fullsize', 'midsize', 'pickup', 'sedan']);
+  });
+
+  it('soft-peak tyre: force peaks at the peak slip angle, then eases down to the slide grip share (no sudden cut)', () => {
+    const t = { ...getSpec('patrol').tyre, alphaPeakDeg: 9.5, slideGrip: 0.7 };
+    const st = tyreState(t, t.nominalPsi, 0, 6000, {} as TyreState);
+    const out: [number, number] = [0, 0];
+    const fy = (deg: number) => Math.abs(tyreForce(st, 6000, 1, 20, 20, 20 * Math.tan((deg * Math.PI) / 180), 1, 1, out)[1]);
+    const peak = fy(9.5);
+    let prev = 0;
+    for (let d = 0.5; d <= 9.5; d += 0.5) {
+      expect(fy(d)).toBeGreaterThanOrEqual(prev);
+      prev = fy(d);
+    }
+    expect(fy(10) / peak).toBeGreaterThan(0.97); // smooth top, no step
+    expect(fy(60) / peak).toBeGreaterThan(0.69);
+    expect(fy(60) / peak).toBeLessThan(0.75);
+  });
+
+  it('yaw damping slows a spin when sliding sideways, and leaves a small slip angle alone', () => {
+    const run = (yawDamp: VehicleSpec['yawDamp'], sideways: boolean) => {
+      const spec = structuredClone(getSpec('patrol'));
+      spec.yawDamp = yawDamp;
+      const sim = new VehicleSim(spec, new PlaneGround(0, 0, 0, 0));
+      sim.reset(0, 0, 0);
+      sim.pos.y += 5; // airborne: only the damping acts on the yaw
+      sim.vel.copy(sideways ? sim.right : sim.fwd).multiplyScalar(10);
+      sim.angVel.set(0, 2, 0);
+      for (let i = 0; i < 12; i++) sim.step(DT); // 0.1 s: the forward case turns ~11 deg, under fromDeg
+      return Math.abs(sim.angVel.y);
+    };
+    const yd = { rate: 2.7, fromDeg: 25, fullDeg: 45 };
+    expect(run(yd, true)).toBeLessThan(run(undefined, true) * 0.85);
+    expect(run(yd, false)).toBeCloseTo(run(undefined, false), 3);
+  });
+
+  it('on asphalt every car holds a drift without spinning with its class values; line-up no worse than the plain kit', () => {
+    const rows: Record<string, unknown> = {};
+    let sumKit = 0, sumCls = 0;
+    for (const k of cars) {
+      const a = handbrakeDrift(fitKit(structuredClone(getSpec(k)), driftCfg.kit.effects as Effect[]), 0, true);
+      const b = handbrakeDrift(fitKit(structuredClone(getSpec(k)), driftEffects(k)), 0, true);
+      rows[k] = { kit: a.driftTime, classes: b.driftTime, angle: b.maxAngle, spun: b.spun, kmh: b.avgKmh };
+      expect(b.finite, k).toBe(true);
+      expect(b.spun, k).toBe(false);
+      expect(b.driftTime, k).toBeGreaterThan(1.5);
+      sumKit += a.driftTime;
+      sumCls += b.driftTime;
+    }
+    console.log('DRIFT CLASSES', JSON.stringify(rows));
+    metrics['drift classes per car'] = rows as Record<string, never>;
+    expect(sumCls).toBeGreaterThanOrEqual(sumKit);
   });
 });

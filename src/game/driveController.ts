@@ -106,7 +106,7 @@ export class DriveController {
     if (Math.abs(beta) < dead) return;
     const maxSteer = v.spec.steer.maxDeg * rad * (1 - v.spec.steer.speedReduce * Math.min(1, Math.abs(v.speed) / 33));
     const want = (Math.sign(beta) * (Math.abs(beta) - dead) + A.rateGain * dBeta) / Math.max(maxSteer, 0.05);
-    const k = A.gain * (1 - A.fadeWithInput * Math.abs(c.steer));
+    const k = (v.spec.steer.assist ?? A.gain) * (1 - A.fadeWithInput * Math.abs(c.steer));
     c.steer = Math.max(-1, Math.min(1, c.steer + want * k));
     const over = (Math.abs(beta) - A.maxAngleDeg * rad) / (A.throttleFadeDeg * rad);
     if (over > 0) c.throttle *= Math.max(A.minThrottle, 1 - over);

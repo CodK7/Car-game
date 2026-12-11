@@ -233,6 +233,14 @@ GIS decisions D1–D7 come from the earlier (Unreal-plan) session and still hold
 10. **Chase camera collision** uses the physics obstacle circles and the ground height. It is cheap: one spatial query and 12 probes per frame. The camera pulls in at once and eases back out (1.5/s), so it does not pump. ASSUMPTION: `camera.json` values are tuned by feel.
 11. **Sketchfab models are downloaded only**, as the user asked, and stay outside git. Several are CC BY-NC (no commercial use). All are fan models of real cars, so logos must be masked before any import.
 
+## U13 — drift classes from the user's Forza sim-cade spec (2026-12-11)
+
+1. **Spec values applied per class, drift mode only.** Normal driving, missions and the W3 metrics are unchanged. Class mapping: GT3 = sedan; Patrol, LC100, LC200 = full-size; Jeep, GMC = mid-size; LC76 = pickup.
+2. **Spec counter-steer factor mapped to the assist gain as factor / 0.45** (ASSUMPTION: the spec gives no units; 0.45 is its mid value, so the U5 gain 1.0 stays the centre).
+3. **Slide grip acts on the lateral share of the slip only** (`sy²/s²`). A full combined-slip tail also cut the drive force of the spinning welded rear, and every 4x4 stalled sideways (hold time halved).
+4. **Yaw damping = spec value × 6, gated by body slip 25–45°** (ASSUMPTION, calibrated by a sweep in `tests/drift.test.ts`). The spec number as-is (0.32–0.48) could not stop over-rotation once slide grip was on (angle 70°, car slowed). An ungated damper ×3 or more killed the entry (0 s drift).
+5. **Not applied:** the spec's mass, wheelbase, track, CG height, weight bias and torque rows (the cars keep their real or measured figures). The partial 80–95 % diff lock is also left out: the drift kit keeps the welded rear that U12 tested.
+
 ## U12 — drift mode, voices, lobby, camera, audio lifecycle, breakables (2026-12-10)
 
 1. **Drift kit values** (`drift.json` `kit`): steering lock at least 50°, speed reduction at most 0.18, welded rear diff, TC off, rear anti-roll ×1.5, handbrake at least 6000 Nm. ASSUMPTION: a typical street drift build, not a measured car. Harder (lower-grip) rear tyres were tried and removed: they cut the held drift time on every 4x4 in `tests/drift.test.ts`.

@@ -17,6 +17,11 @@ export interface TyreSpec {
   rearGrip?: number;
   /** load sensitivity: fractional drop of peak μ per unit of (load / static corner load − 1). Racing slicks ~0.1-0.2. */
   loadSens?: number;
+  /** soft-peak slide grip (drift classes, drift.json): past the peak the force eases down to this fraction of the peak
+   *  instead of following the Pacejka tail. Optional; absent = Pacejka tail only. */
+  slideGrip?: number;
+  /** how fast the force eases from the peak to slideGrip, per unit of normalised slip past the peak (default 1.2) */
+  slideFalloff?: number;
 }
 
 export interface TyreState {
@@ -29,6 +34,9 @@ export interface TyreState {
   deflection: number;
   /** contact patch length (m) */
   patchLen: number;
+  /** soft-peak slide grip fraction (0 = off) and its falloff rate */
+  slideGrip: number;
+  slideFalloff: number;
 }
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -60,12 +68,27 @@ export function tyreState(t: TyreSpec, psi: number, loose: number, load: number,
   out.B = Math.tan(Math.PI / (2 * out.C));
   out.deflection = defl;
   out.patchLen = patchLen;
+  out.slideGrip = t.slideGrip ?? 0;
+  out.slideFalloff = t.slideFalloff ?? 1.2;
   return out;
 }
 
 /** Normalised force shape: 0 at s=0, 1 at s=1 (peak), falls off after depending on C. */
 export function shape(s: number, B: number, C: number): number {
   return Math.sin(C * Math.atan(B * s));
+}
+
+/**
+ * Shape with the optional soft-peak slide tail (drift spec rule 1, lateral grip): up to the peak it is the Pacejka
+ * shape; past it the force eases from 1 down to slideGrip (continuous at s = 1, where the Pacejka slope is 0).
+ * latShare = sy² / s², the sideways share of the slip: the tail only replaces that share, so a spinning driven wheel
+ * keeps its drive force (a full tail there cut the push and the car stalled sideways, tests/drift.test.ts).
+ */
+export function slideShape(s: number, st: TyreState, latShare = 1): number {
+  const base = shape(s, st.B, st.C);
+  if (st.slideGrip <= 0 || s <= 1) return base;
+  const tail = st.slideGrip + (1 - st.slideGrip) * Math.exp(-st.slideFalloff * (s - 1));
+  return base + (tail - base) * latShare;
 }
 
 /**
@@ -90,7 +113,7 @@ export function tyreForce(
     out[1] = 0;
     return out;
   }
-  const F = st.mu * grip * fz * shape(s, st.B, st.C);
+  const F = st.mu * grip * fz * slideShape(s, st, (sy * sy) / (s * s));
   out[0] = (F * sx) / s;
   out[1] = (-F * sy) / s;
   return out;

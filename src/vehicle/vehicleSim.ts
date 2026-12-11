@@ -68,7 +68,11 @@ export interface VehicleSpec {
     lsd?: { preload: number; power: number; coast: number } };
   /** abs: brake release when a wheel's slip ratio goes below -slip (above `minSpeed` m/s) */
   brakes: { front: number; rear: number; handbrake: number; abs?: { slip: number; minSpeed: number } };
-  steer: { maxDeg: number; speedReduce: number };
+  /** assist = drift counter-steer gain for this car (drift.json classes); absent = drift.json assist.gain */
+  steer: { maxDeg: number; speedReduce: number; assist?: number };
+  /** yaw damping (drift.json classes): torque −rate · I_yaw · ω_yaw about the body up axis (rate in 1/s), faded in
+   *  between body slip angles fromDeg and fullDeg so it guards against a spin without blunting the entry. Absent = off. */
+  yawDamp?: { rate: number; fromDeg: number; fullDeg: number };
   /** cdA = drag coefficient × frontal area (m²). liftA = lift coefficient × area (m²): + lifts, − is downforce.
    *  balance = share of the lift/downforce on the front axle (default: frontWeightFrac). */
   aero: { cdA: number; liftA: number; balance?: number };
@@ -129,7 +133,7 @@ export class Wheel {
   fx = 0;
   fy = 0;
   pressurePsi: number;
-  tyre: TyreState = { mu: 1, kappaPeak: 0.1, tanAlphaPeak: 0.12, C: 1.5, B: 1, deflection: 0, patchLen: 0.2 };
+  tyre: TyreState = { mu: 1, kappaPeak: 0.1, tanAlphaPeak: 0.12, C: 1.5, B: 1, deflection: 0, patchLen: 0.2, slideGrip: 0, slideFalloff: 1.2 };
   sink: WheelSink = newWheelSink();
   prevPoint = new Vector3();
   hasPrev = false;
@@ -514,6 +518,17 @@ export class VehicleSim {
       this.applyForce(tmpV.copy(this.up).multiplyScalar(lift * (1 - bal)), tmpV2);
     }
     if (this.extActive) this.applyForce(this.extForce, this.extPoint);
+
+    // yaw damping (drift classes): resists fast rotation about the body up axis
+    const yd = spec.yawDamp;
+    if (yd) {
+      const vL = this.vel.dot(this.fwd), vT = this.vel.dot(this.right);
+      if (vL * vL + vT * vT > 9) {
+        const beta = (Math.abs(Math.atan2(vT, Math.abs(vL))) * 180) / Math.PI;
+        const f = Math.min(1, Math.max(0, (beta - yd.fromDeg) / Math.max(yd.fullDeg - yd.fromDeg, 1)));
+        if (f > 0) this.torque.addScaledVector(this.up, -yd.rate * f * this.inertiaBody.y * this.angVel.dot(this.up));
+      }
+    }
 
     // ---- integrate ----
     this.vel.addScaledVector(this.force, dt / this.mass);

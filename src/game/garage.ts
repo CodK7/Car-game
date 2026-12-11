@@ -1,6 +1,7 @@
 // Garage (pure TS, no DOM): applies data-driven parts (src/config/parts.json) to a VehicleSpec. Each option is a list
 // of effects { path, op, value } on the spec; the result is a fresh deep copy, the preset stays untouched.
 import parts from '../config/parts.json';
+import driftCfg from '../config/drift.json';
 import { getSpec, VehicleSpec } from '../vehicle/vehicleSim';
 
 export type SlotName = keyof typeof parts.slots;
@@ -65,6 +66,13 @@ export function buildSpec(vehicle: string, build: Build = {}): VehicleSpec {
 export function fitKit(spec: VehicleSpec, effects: Effect[]): VehicleSpec {
   for (const e of effects) applyEffect(spec as unknown as Record<string, unknown>, e);
   return spec;
+}
+
+/** drift mode: the drift.json kit plus the car's drift-class handling (classes / classOf) */
+export function driftEffects(vehicle: string): Effect[] {
+  const of = driftCfg.classOf as Record<string, string>;
+  const cls = (driftCfg.classes as unknown as Record<string, { effects: Effect[] }>)[of[vehicle] ?? of.default];
+  return [...(driftCfg.kit.effects as Effect[]), ...(cls?.effects ?? [])];
 }
 
 export function buildCost(build: Build): number {
